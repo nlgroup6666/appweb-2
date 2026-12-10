@@ -159,7 +159,6 @@
   <div class="card">
     <h4>Cấp quyền truy cập thư mục</h4>
     <input type="text" id="inpPermEmail" placeholder="Email Google cần cấp quyền...">
-    <input type="text" id="inpPermEmail" placeholder="Email Google cần cấp quyền...">
     <select id="selPermRole">
       <option value="writer">Người chỉnh sửa (Editor)</option>
       <option value="reader">Người xem (Viewer)</option>
@@ -464,9 +463,6 @@ function blobToBase64Clean(blob) {
   });
 }
 
-function updateQueueUI() {
-  var total = uploadQueue.length + activeWorkers;
-  var st = document.getElementById("queueStatus");
 function updateQueueUI() {
   var total = uploadQueue.length + activeWorkers;
   var st = document.getElementById("queueStatus");
