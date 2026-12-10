@@ -554,12 +554,30 @@ function drawWM() {
 }
 function setF(id, nm, u) { c.id = id; c.nm = nm; c.url = u; var l = document.getElementById("lbl"); l.style.color = "#34c759"; l.innerText = "📁 " + nm + " ▾"; }
 function loadLv1() {
-  var s = document.getElementById("selLv1"); s.innerHTML = '<option value="">' + t("selClient") + '</option>';
-  fetch(API + "?action=listFolders").then(function(r) { return r.json(); }).then(function(ar) {
-    s.innerHTML = '<option value="">' + t("selClient") + '</option>';
-    (ar || []).forEach(function(f) { var o = document.createElement("option"); o.value = f.id; o.text = f.name; o.setAttribute("data-u", f.url); s.appendChild(o); });
-  }).catch(function() { s.innerHTML = '<option value="">' + t("selClient") + '</option>'; });
+  var s = document.getElementById("selLv1");
+  s.innerHTML = '<option value="">⏳ Đang tải Khách Hàng...</option>';
+  fetch(API + "?action=listFolders&t=" + Date.now())
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+      var ar = Array.isArray(res) ? res : (res && (res.folders || res.data) ? (res.folders || res.data) : []);
+      s.innerHTML = '<option value="">' + t("selClient") + '</option>';
+      if (ar.length === 0) {
+        s.innerHTML = '<option value="">⚠️ Không tìm thấy thư mục gốc</option>';
+        return;
+      }
+      ar.forEach(function(f) {
+        var o = document.createElement("option");
+        o.value = f.id;
+        o.text = f.name;
+        o.setAttribute("data-u", f.url || "");
+        s.appendChild(o);
+      });
+    })
+    .catch(function(err) {
+      s.innerHTML = '<option value="">❌ Lỗi kết nối API</option>';
+    });
 }
+
 function pickLv1() {
   var s = document.getElementById("selLv1"), o = s.options[s.selectedIndex], s2 = document.getElementById("selLv2"), r3 = document.getElementById("rowLv3");
   r3.style.display = "none"; if (!o || !o.value) { c.curParent = ""; s2.style.display = "none"; return; }
