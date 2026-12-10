@@ -1108,56 +1108,144 @@ function formatVNAddress(raw) {
   return clean;
 }
 function pickNearbyAddr() { var sel = document.getElementById("nearbyList"); if (sel && sel.value) { document.getElementById("tN").value = formatVNAddress(sel.value); drawWM(); } }
+var gpsWatchId = null;
+var bestAccuracy = 9999;
+
 function reverseGeocodeVN(lat, lon, silent) {
-  fetch(API + "?action=getAddress&lat=" + lat + "&lon=" + lon).then(function(r) { return r.json(); }).then(function(res) {
-    if (!silent) m(""); if (isManualMode) return; var sel = document.getElementById("nearbyList");
-    if (res && res.success && res.addresses && res.addresses.length > 0) {
-      document.getElementById("tN").value = formatVNAddress(res.addresses.slice(0, 1).pop()); drawWM(); sel.style.display = "block";
-      sel.innerHTML = '<option value="">' + t("selectNearby") + '</option>';
-      res.addresses.forEach(function(addr, idx) {
-        var opt = document.createElement("option");
-        opt.value = addr;
-        opt.text = (idx === 0 ? "★ Hiện tại: " : "• Lân cận: ") + addr.replace(/, Việt Nam$/i, "");
-        sel.appendChild(opt);
-      });
+  var doneCount = 0;
+  var mergedList = [];
+
+  function finishRender() {
+    doneCount++;
+    if (doneCount < 2) return;
+    if (!silent) m("");
+    if (isManualMode) return;
+
+    var sel = document.getElementById("nearbyList");
+    // Lọc trùng lặp địa chỉ
+    var uniqueList = mergedList.filter(function(item, pos) {
+      return item && mergedList.indexOf(item) === pos;
+    });
+
+    if (uniqueList.length > 0) {
+      document.getElementById("tN").value = formatVNAddress(uniqueList[0]);
+      drawWM();
+      if (sel) {
+        sel.style.display = "block";
+        sel.innerHTML = '<option value="">' + t("selectNearby") + '</option>';
+        uniqueList.forEach(function(addr, idx) {
+          var opt = document.createElement("option");
+          opt.value = addr;
+          opt.text = (idx === 0 ? "★ Gần nhất: " : "• Lân cận: ") + addr.replace(/, Việt Nam$/i, "");
+          sel.appendChild(opt);
+        });
+      }
     }
-  }).catch(function() { if (!silent) m(""); });
-}
-
-function initAddress() {
-  try {
-    var savedMode = localStorage.getItem("nt_manual_mode"), savedAddr = localStorage.getItem("nt_manual_addr");
-    if (savedMode === "1") { isManualMode = true; document.getElementById("tN").value = savedAddr || ""; updateAddrModeUI(); drawWM(); return; }
-  } catch (e) {}
-  isManualMode = false; updateAddrModeUI(); autoAddressGPS(true);
-}
-
-function updateAddrModeUI() {
-  var bAuto = document.getElementById("btnAutoGPS"), bMan = document.getElementById("btnManualAdd"), txt = document.getElementById("tN"), hint = document.getElementById("addrModeHint"), sel = document.getElementById("nearbyList");
-  if (!bAuto || !bMan || !txt || !hint) return;
-  if (isManualMode) {
-    bAuto.style.background = "#3a3a3c"; bMan.style.background = "#34c759"; bMan.style.color = "#000"; txt.style.border = "2px solid #34c759"; if (sel) sel.style.display = "none";
-    hint.style.color = "#34c759"; hint.innerText = "✍️ Chế độ Add thủ công: Giữ nguyên nội dung bạn nhập";
-  } else {
-    bAuto.style.background = "#007aff"; bMan.style.background = "#3a3a3c"; bMan.style.color = "#fff"; txt.style.border = "1px solid #555";
-    hint.style.color = "#32ade6"; hint.innerText = "📍 Chế độ tự động: Đang dùng GPS hiện tại & gợi ý điểm lân cận";
   }
-}
 
-function switchAutoGPS() { isManualMode = false; try { localStorage.setItem("nt_manual_mode", "0"); } catch (e) {} updateAddrModeUI(); autoAddressGPS(false); }
-function switchManualAdd() { isManualMode = true; var txt = document.getElementById("tN"); try { localStorage.setItem("nt_manual_mode", "1"); localStorage.setItem("nt_manual_addr", txt.value); } catch (e) {} updateAddrModeUI(); txt.focus(); drawWM(); }
-function onAddrTyping() {
-  if (!isManualMode) { isManualMode = true; try { localStorage.setItem("nt_manual_mode", "1"); } catch (e) {} updateAddrModeUI(); }
-  try { localStorage.setItem("nt_manual_addr", document.getElementById("tN").value); } catch (e) {} drawWM();
+  // Nguồn 1: Google Geocoding từ Apps Script (ưu tiên số nhà & tòa nhà)
+  fetch(API + "?action=getAddress&lat=" + lat + "&lon=" + lon)
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+      if (res && res.success && Array.isArray(res.addresses)) {
+        mergedList = res.addresses.concat(mergedList);
+      }
+    })
+    .catch(function() {})
+    .finally(finishRender);
+
+  // Nguồn 2: OpenStreetMap mức zoom 18 (chi tiết từng con hẻm & địa điểm)
+  fetch("https://openstreetmap.org" + lat + "&lon=" + lon + "&zoom=18&addressdetails=1&accept-language=vi")
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data && data.display_name) {
+        mergedList.push(data.display_name);
+      }
+    })
+    .catch(function() {})
+    .finally(finishRender);
 }
 
 function autoAddressGPS(silent) {
-  if (isManualMode) return; if (!navigator.geolocation) { if (!silent) alert("Trình duyệt không hỗ trợ GPS!"); return; }
-  if (!silent) { m("Đang lấy tọa độ GPS..."); lastLat = 0; lastLon = 0; }
-  navigator.geolocation.getCurrentPosition(function(p) {
-    if (isManualMode) return; lastLat = p.coords.latitude; lastLon = p.coords.longitude; c.g = "GPS: " + lastLat.toFixed(5) + ", " + lastLon.toFixed(5);
-    if (!silent) m("Đang tải danh sách địa chỉ lân cận..."); reverseGeocodeVN(lastLat, lastLon, silent);
-  }, function(err) { if (!silent) { m(""); alert("Safari chưa cấp quyền GPS (Mã lỗi: " + err.code + ")!"); } }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+  if (isManualMode) return;
+  if (!navigator.geolocation) {
+    if (!silent) alert("Trình duyệt không hỗ trợ GPS!");
+    return;
+  }
+
+  // Dừng phiên dò cũ nếu đang chạy
+  if (gpsWatchId !== null) {
+    navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = null;
+  }
+
+  bestAccuracy = 9999;
+  var lockTimer = null;
+  var hasGeocoded = false;
+
+  if (!silent) m("🛰️ Đang khóa vệ tinh GPS chuẩn...");
+
+  gpsWatchId = navigator.geolocation.watchPosition(function(p) {
+    if (isManualMode) {
+      navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = null;
+      return;
+    }
+
+    var acc = Math.round(p.coords.accuracy || 999);
+    // Chỉ cập nhật khi tọa độ mới có độ chính xác tốt hơn hoặc bằng lần đo trước
+    if (acc <= bestAccuracy + 3) {
+      bestAccuracy = acc;
+      lastLat = p.coords.latitude;
+      lastLon = p.coords.longitude;
+      c.g = "GPS: " + lastLat.toFixed(6) + ", " + lastLon.toFixed(6) + " (±" + acc + "m)";
+      drawWM();
+
+      if (!silent) {
+        m(acc <= 15 ? ("✓ GPS chuẩn (±" + acc + "m)") : ("🛰️ Đang lọc nhiễu (±" + acc + "m)..."));
+      }
+
+      // Khi sai số đã đạt mức chuẩn (<= 15m), chốt tọa độ và dịch địa chỉ ngay
+      if (acc <= 15 && !hasGeocoded) {
+        hasGeocoded = true;
+        reverseGeocodeVN(lastLat, lastLon, silent);
+        setTimeout(function() {
+          if (gpsWatchId !== null) {
+            navigator.geolocation.clearWatch(gpsWatchId);
+            gpsWatchId = null;
+          }
+          if (!silent) m("");
+        }, 2000);
+      }
+    }
+  }, function(err) {
+    if (gpsWatchId !== null) {
+      navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = null;
+    }
+    if (!silent) {
+      m("");
+      alert("Safari chưa cấp quyền GPS hoặc tín hiệu yếu (Mã lỗi: " + err.code + "). Hãy bật 'Vị trí chính xác' trong Cài đặt iPhone!");
+    }
+  }, {
+    enableHighAccuracy: true,
+    timeout: 15000,
+    maximumAge: 0
+  });
+
+  // Sau tối đa 6 giây: tự động chốt tọa độ tốt nhất thu được để không bắt người dùng chờ lâu
+  lockTimer = setTimeout(function() {
+    if (gpsWatchId !== null) {
+      navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = null;
+    }
+    if (lastLat && lastLon && !hasGeocoded) {
+      hasGeocoded = true;
+      reverseGeocodeVN(lastLat, lastLon, silent);
+    } else if (!silent) {
+      m("");
+    }
+  }, 6000);
 }
 
 function loadPerms() {
