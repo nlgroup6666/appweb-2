@@ -792,9 +792,10 @@ async function syncOfflineQueue() {
       }
     }
   }
-
   try {
-    await Promise.all([worker(), worker()]);
+    // Chỉ chạy 1 worker duy nhất để tránh quá tải RAM trên iOS và tránh nghẽn Google Apps Script
+    await worker();
+
     var leftJobs = await getAllOfflineJobs();
     if (leftJobs.length === 0) {
       m("✓ Đã lưu Drive");
@@ -803,6 +804,8 @@ async function syncOfflineQueue() {
       m("📴 Mất mạng: " + leftJobs.length);
     } else {
       m("⚠️ Chờ mạng ổn định: " + leftJobs.length);
+      // Tự động thử đẩy tiếp sau 5 giây nếu vẫn còn ảnh kẹt (không đứng yên mãi)
+      setTimeout(syncOfflineQueue, 5000);
     }
   } finally {
     isUploading = false;
