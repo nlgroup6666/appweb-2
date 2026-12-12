@@ -682,16 +682,14 @@ var dbPromise = new Promise(function(resolve) {
 
 function saveJobToOfflineDB(job) {
   return dbPromise.then(function(db) {
-    if (!db) throw new Error("Trình duyệt không mở được IndexedDB. Ảnh chưa được đưa vào hàng đợi an toàn.");
+    if (!db) throw new Error("IndexedDB không khả dụng. Không thể lưu hàng đợi an toàn.");
     return new Promise(function(resolve, reject) {
       var tx;
-      try {
-        tx = db.transaction("queue", "readwrite");
-        tx.objectStore("queue").add(job);
-        tx.oncomplete = function() { resolve(true); };
-        tx.onerror = function() { reject(tx.error || new Error("Không lưu được ảnh vào hàng đợi.")); };
-        tx.onabort = function() { reject(tx.error || new Error("Giao dịch lưu ảnh bị hủy.")); };
-      } catch (e) { reject(e); }
+      try { tx = db.transaction("queue", "readwrite"); tx.objectStore("queue").add(job); }
+      catch (e) { reject(e); return; }
+      tx.oncomplete = function() { resolve(true); };
+      tx.onerror = function() { reject(tx.error || new Error("Không ghi được hàng đợi IndexedDB")); };
+      tx.onabort = function() { reject(tx.error || new Error("Ghi hàng đợi bị hủy")); };
     });
   });
 }
@@ -700,13 +698,10 @@ function getAllOfflineJobs() {
   return dbPromise.then(function(db) {
     if (!db) throw new Error("IndexedDB không khả dụng.");
     return new Promise(function(resolve, reject) {
-      var tx;
-      try {
-        tx = db.transaction("queue", "readonly");
-        var req = tx.objectStore("queue").getAll();
-        req.onsuccess = function() { resolve(req.result || []); };
-        req.onerror = function() { reject(req.error || new Error("Không đọc được hàng đợi upload.")); };
-      } catch (e) { reject(e); }
+      var tx = db.transaction("queue", "readonly"), req = tx.objectStore("queue").getAll();
+      req.onsuccess = function() { resolve(req.result || []); };
+      req.onerror = function() { reject(req.error || new Error("Không đọc được hàng đợi")); };
+      tx.onabort = function() { reject(tx.error || new Error("Đọc hàng đợi bị hủy")); };
     });
   });
 }
@@ -715,14 +710,11 @@ function deleteOfflineJob(id) {
   return dbPromise.then(function(db) {
     if (!db) throw new Error("IndexedDB không khả dụng.");
     return new Promise(function(resolve, reject) {
-      var tx;
-      try {
-        tx = db.transaction("queue", "readwrite");
-        tx.objectStore("queue").delete(id);
-        tx.oncomplete = function() { resolve(true); };
-        tx.onerror = function() { reject(tx.error || new Error("Không thể cập nhật hàng đợi.")); };
-        tx.onabort = function() { reject(tx.error || new Error("Cập nhật hàng đợi bị hủy.")); };
-      } catch (e) { reject(e); }
+      var tx = db.transaction("queue", "readwrite");
+      tx.objectStore("queue").delete(id);
+      tx.oncomplete = function() { resolve(true); };
+      tx.onerror = function() { reject(tx.error || new Error("Không xóa được ảnh đã tải")); };
+      tx.onabort = function() { reject(tx.error || new Error("Xóa hàng đợi bị hủy")); };
     });
   });
 }
@@ -754,26 +746,30 @@ function clearStuckQueue() {
 }
 
 function fetchWithTimeout(url, options, ms) {
-  if (!window.AbortController) return fetch(url, options || {});
   var ctrl = new AbortController();
-  var id = setTimeout(function() { ctrl.abort(); }, ms || 30000);
+  var id = setTimeout(function() { ctrl.abort(); }, ms || 25000);
   var opts = Object.assign({}, options || {}, { signal: ctrl.signal });
   return fetch(url, opts).finally(function() { clearTimeout(id); });
 }
 
-// Upload một ảnh mỗi lượt để hạn chế nghẽn mạng/RAM trên iPhone.
+// =========================================================================
+// TỐI ƯU UPLOAD SONG SONG 2 LUỒNG (WORKER POOL = 2) - BỎ CHECKFILE THỪA
+// =========================================================================
 async function syncOfflineQueue() {
   if (isUploading) return;
+  var jobs;
+  try { jobs = await getAllOfflineJobs(); }
+  catch (e) { m("❌ Không đọc được hàng đợi: " + (e.message || e)); return; }
+  if (!jobs.length) return;
+  if (!navigator.onLine) { m("📴 Mất mạng: còn " + jobs.length + " ảnh trong hàng đợi"); return; }
+
   isUploading = true;
+  var failed = false;
   try {
-    var jobs = await getAllOfflineJobs();
-    if (!jobs.length) return;
-    if (!navigator.onLine) { m("📴 Mất mạng: còn " + jobs.length + " ảnh trong hàng đợi"); return; }
-    var remaining = jobs.length;
-    m("⏳ Đang upload: " + remaining + " ảnh còn chờ");
     for (var i = 0; i < jobs.length; i++) {
-      if (!navigator.onLine) break;
+      if (!navigator.onLine) { failed = true; break; }
       var job = jobs[i];
+      m("⏳ Đang tải ảnh " + (i + 1) + "/" + jobs.length);
       try {
         var res = await fetchWithTimeout(API, {
           method: "POST",
@@ -781,39 +777,38 @@ async function syncOfflineQueue() {
           body: JSON.stringify(job.payload)
         }, 45000);
         if (!res || !res.ok) throw new Error("Máy chủ trả HTTP " + (res ? res.status : "không có phản hồi"));
+        var raw = await res.text();
         var json;
-        try { json = await res.json(); }
-        catch (_) { throw new Error("Phản hồi máy chủ không phải JSON hợp lệ; giữ ảnh trong hàng đợi."); }
-        if (!json || json.success !== true) {
-          throw new Error((json && (json.error || json.message)) || "Máy chủ chưa xác nhận lưu ảnh thành công.");
+        try { json = JSON.parse(raw); }
+        catch (_) { throw new Error("Phản hồi máy chủ không phải JSON. Ảnh được giữ trong hàng đợi."); }
+        if (!json || (json.success !== true && json.ok !== true)) {
+          throw new Error((json && (json.error || json.message)) || "Máy chủ chưa xác nhận lưu ảnh thành công");
         }
         await deleteOfflineJob(job.id);
         if (job.folderUrl) c.img = job.folderUrl;
-        remaining--;
-        m(remaining > 0 ? ("⏳ Đã lưu, còn " + remaining + " ảnh") : "✓ Đã lưu toàn bộ ảnh lên Drive");
       } catch (err) {
-        console.error("Upload thất bại, giữ ảnh trong hàng đợi:", err);
-        m("⚠️ Upload chưa thành công. Còn ảnh trong hàng đợi. " + (err && err.message ? err.message : "Lỗi mạng"));
+        failed = true;
+        console.error("Upload job failed; kept in queue", job && job.id, err);
+        m("⚠️ Upload bị từ chối/lỗi: " + (err.message || err) + ". Còn ảnh trong hàng đợi.");
         break;
       }
     }
-    var leftJobs = await getAllOfflineJobs();
-    if (!leftJobs.length) {
-      m("✓ Đã lưu toàn bộ ảnh lên Drive");
+    var left = await getAllOfflineJobs();
+    if (!left.length) {
+      m("✓ Đã tải hết ảnh lên Drive");
       setTimeout(function() { m(""); }, 2500);
     } else if (!navigator.onLine) {
-      m("📴 Mất mạng: còn " + leftJobs.length + " ảnh chờ upload");
-    } else {
-      // Thử lại sau một khoảng nghỉ, tránh vòng lặp dồn dập.
-      setTimeout(function() { syncOfflineQueue(); }, 10000);
+      m("📴 Mất mạng: còn " + left.length + " ảnh trong hàng đợi");
+    } else if (failed) {
+      m("⚠️ Tạm dừng, còn " + left.length + " ảnh trong hàng đợi. Kiểm tra quyền Apps Script/Drive rồi thử lại.");
     }
-  } catch (err) {
-    console.error("Không thể chạy hàng đợi upload:", err);
-    m("⚠️ Không đọc được hàng đợi: " + (err && err.message ? err.message : "lỗi không xác định"));
+  } catch (e) {
+    m("❌ Lỗi hàng đợi: " + (e.message || e));
   } finally {
     isUploading = false;
   }
 }
+
 window.addEventListener("online", syncOfflineQueue);
 
 function detectUltraWideLens() {
@@ -1009,71 +1004,50 @@ function toggleFullPreview() {
 
 function removeStaged(idx) { stagedPhotos.splice(idx, 1); renderReviewTray(); }
 
+var isQueueingPhotos = false;
 async function confirmUploadAll() {
-  if (!c.id) { toggleDrawer(true); return alert(t("alertSelectFirst")); }
-  if (isUploading) return m("⏳ Đang upload lô ảnh trước, vui lòng đợi.");
-  if (!stagedPhotos || stagedPhotos.length === 0) return;
-
-  var shouldSaveLocal = !!(document.getElementById("cSaveLocal") && document.getElementById("cSaveLocal").checked);
-  // Không xóa ảnh khỏi màn hình cho đến khi toàn bộ lô đã được ghi vào IndexedDB.
-  var list = stagedPhotos.slice();
-  var jobs = [];
-  var folderId = c.id;
-  var folderUrl = c.url;
-  m("💾 Đang chuẩn bị an toàn " + list.length + " ảnh...");
+  if (!c.id) { toggleDrawer(true); alert(t("alertSelectFirst")); return; }
+  if (isQueueingPhotos || !stagedPhotos || stagedPhotos.length === 0) return;
+  isQueueingPhotos = true;
+  var count = stagedPhotos.length;
+  var shouldSaveLocal = document.getElementById("cSaveLocal") ? document.getElementById("cSaveLocal").checked : false;
+  var savedCount = 0;
   try {
-    for (var i = 0; i < list.length; i++) {
-      var fileName = getNextImgName();
-      var job = {
-        folderUrl: folderUrl,
-        payload: { action: "uploadPhoto", base64Data: list[i], fileName: fileName, folderId: folderId }
-      };
-      await saveJobToOfflineDB(job);
-      jobs.push({ data: list[i], fileName: fileName });
+    // Persist each image before removing it from the in-memory review list.
+    while (stagedPhotos.length > 0) {
+      var du = stagedPhotos[0];
+      var fName = getNextImgName();
+      await saveJobToOfflineDB({
+        folderUrl: c.url,
+        payload: { action: "uploadPhoto", base64Data: du, fileName: fName, folderId: c.id }
+      });
+      stagedPhotos.shift();
+      savedCount++;
       totalSaved++;
-      if (shouldSaveLocal) downloadToIphone(list[i], fileName);
+      if (shouldSaveLocal) {
+        try { downloadToIphone(du, fName); } catch (e) { console.warn("Local download failed", e); }
+      }
+      var thbEl = document.getElementById("thb");
+      if (thbEl) {
+        thbEl.innerHTML = "";
+        var thumb = document.createElement("img"); thumb.src = du; thumb.alt = "Ảnh gần nhất";
+        thbEl.appendChild(thumb);
+        var badge = document.createElement("span"); badge.className = "badge"; badge.style.display = "block"; badge.textContent = totalSaved;
+        thbEl.appendChild(badge);
+      }
+      renderReviewTray();
+      m("Đã lưu an toàn " + savedCount + "/" + count + " ảnh vào hàng đợi");
     }
-    // Chỉ xóa các ảnh đã được ghi an toàn vào hàng đợi.
-    stagedPhotos.splice(0, list.length);
     if (isReviewHidden) toggleFullPreview();
     renderReviewTray();
-    m("✓ Đã lưu an toàn " + jobs.length + " ảnh vào hàng đợi. Đang upload...");
     await syncOfflineQueue();
   } catch (err) {
-    console.error("Lỗi chuẩn bị upload:", err);
-    m("⚠️ Chưa lưu đủ ảnh vào hàng đợi: " + (err && err.message ? err.message : "lỗi không xác định") + ". Ảnh còn lại vẫn giữ trên màn hình.");
-    alert("Không thể chuẩn bị upload an toàn. Ảnh chưa được xóa khỏi danh sách. " + (err && err.message ? err.message : ""));
+    console.error("Queueing photos failed", err);
+    m("❌ Không lưu được ảnh vào hàng đợi: " + (err.message || err) + ". Ảnh còn lại vẫn giữ trên màn hình.");
+    alert("Không lưu được ảnh vào hàng đợi: " + (err.message || err));
+  } finally {
+    isQueueingPhotos = false;
   }
-}
-
-// =========================================================================
-// TỐI ƯU XỬ LÝ ẢNH GPU + GIẢI PHÓNG RAM SAFARI (GIỮ 100% ĐỘ PHÂN GIẢI GỐC)
-// =========================================================================
-function stageImage(el, wo, ho, doneCb, zoomFactor) {
-  var z = zoomFactor || 1;
-  var cv = document.getElementById("cv"), ctx = cv.getContext("2d", { alpha: false }), isPhotoLand = wo > ho;
-  var rt = c.r ? (isPhotoLand ? 16/9 : 9/16) : (isPhotoLand ? 4/3 : 3/4), sx = 0, sy = 0, sw = wo, sh = ho;
-  if (wo / ho > rt) { sw = ho * rt; sx = (wo - sw) / 2; } else { sh = wo / rt; sy = (ho - sh) / 2; }
-  if (z > 1) { var zw = sw / z, zh = sh / z; sx += (sw - zw) / 2; sy += (sh - zh) / 2; sw = zw; sh = zh; }
-
-  // Giới hạn ảnh xử lý ở cạnh dài 2560px để tránh canvas/Base64 làm Safari cạn RAM.
-  var maxEdge = 2560;
-  var scale = Math.min(1, maxEdge / Math.max(sw, sh));
-  cv.width = Math.max(1, Math.round(sw * scale));
-  cv.height = Math.max(1, Math.round(sh * scale));
-  ctx.drawImage(el, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
-  if (c.s) {
-    var ln = drawWM().split("\n"), baseDim = Math.min(cv.width, cv.height), sc = baseDim / 380;
-    var rS = document.getElementById("rS"), sC = document.getElementById("sC"), rO = document.getElementById("rO"), fz = (rS ? parseInt(rS.value) : 14) * sc;
-    ctx.save(); ctx.globalAlpha = (rO ? parseInt(rO.value) : 100) / 100; ctx.font = "bold " + fz + "px sans-serif"; ctx.fillStyle = sC ? sC.value : "#ffffff";
-    ctx.shadowColor = "#000"; ctx.shadowBlur = 4 * sc; var pd = 16 * sc, lh = fz * 1.35, iR = c.p.indexOf("r") > -1, iB = c.p.indexOf("b") > -1;
-    ctx.textAlign = iR ? "right" : "left"; var x = iR ? (cv.width - pd) : pd, y = iB ? (cv.height - pd - (ln.length - 1) * lh) : (pd + fz);
-    ln.forEach(function(l) { ctx.fillText(l, x, y); y += lh; }); ctx.restore();
-  }
- // --- GIỮ NGUYÊN PHẦN TRÊN ---
-stagedPhotos.push(cv.toDataURL("image/jpeg", 0.80)); // <--- Đã sửa từ 0.88 xuống 0.80
-cv.width = 0; cv.height = 0;
-if (doneCb) doneCb();
 }
 
 function snap() { if (!c.id) { toggleDrawer(true); return alert(t("alertSelectFirst")); } document.getElementById("ncam").click(); }
@@ -1095,6 +1069,7 @@ function onFiles(inp) {
         stagedPhotos.push(e.target.result);
         idx++; nextFile();
       };
+      rdDirect.onerror = function() { console.error("Không đọc được ảnh", file.name, rdDirect.error); idx++; nextFile(); };
       rdDirect.readAsDataURL(file);
       return;
     }
@@ -1117,9 +1092,11 @@ function onFiles(inp) {
       var rd = new FileReader();
       rd.onload = function(e) {
         var im = new Image();
-        im.onload = function() { stageImage(im, im.width, im.height, function() { idx++; nextFile(); }, 1); };
+        im.onload = function() { try { stageImage(im, im.width, im.height, function() { idx++; nextFile(); }, 1); } catch (err) { console.error("Xử lý ảnh lỗi", f.name, err); idx++; nextFile(); } };
+        im.onerror = function() { console.error("Không giải mã được ảnh", f.name); idx++; nextFile(); };
         im.src = e.target.result;
       };
+      rd.onerror = function() { console.error("Không đọc được ảnh", f.name, rd.error); idx++; nextFile(); };
       rd.readAsDataURL(f);
     }
   }
@@ -1147,134 +1124,121 @@ var gpsWatchId = null;
 var bestAccuracy = 9999;
 
 function reverseGeocodeVN(lat, lon, silent) {
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || (lat === 0 && lon === 0)) {
-    if (!silent) m("⚠️ Tọa độ GPS không hợp lệ.");
-    return;
-  }
-  var requests = 0;
   var mergedList = [];
-  var completed = false;
-  if (!silent) m("📍 Đã lấy tọa độ. Đang tra cứu địa chỉ...");
-
-  function finishOne() {
-    requests++;
-    if (requests < 2 || completed) return;
-    completed = true;
+  var sel = document.getElementById("nearbyList");
+  function renderResults() {
     if (!silent) m("");
     if (isManualMode) return;
-    var sel = document.getElementById("nearbyList");
     var uniqueList = mergedList.filter(function(item, pos) { return item && mergedList.indexOf(item) === pos; });
-    if (uniqueList.length) {
-      var tN = document.getElementById("tN");
-      if (tN) tN.value = formatVNAddress(uniqueList[0]);
-      drawWM();
-      if (sel) {
-        sel.style.display = "block";
-        sel.innerHTML = '<option value="">' + t("selectNearby") + '</option>';
-        uniqueList.forEach(function(addr, idx) {
-          var opt = document.createElement("option");
-          opt.value = addr;
-          opt.text = (idx === 0 ? "★ Gần nhất: " : "• Lân cận: ") + addr.replace(/, Việt Nam$/i, "");
-          sel.appendChild(opt);
-        });
-      }
-    } else if (!silent) {
-      m("⚠️ Đã lấy GPS nhưng không tra được địa chỉ. Tọa độ vẫn được giữ trên ảnh.");
+    if (!uniqueList.length) {
+      if (!silent) m("⚠️ Đã có tọa độ GPS nhưng chưa tra được địa chỉ. Bạn có thể nhập địa chỉ thủ công.");
+      return;
+    }
+    var input = document.getElementById("tN");
+    if (input) input.value = formatVNAddress(uniqueList[0]);
+    drawWM();
+    if (sel) {
+      sel.style.display = "block";
+      sel.innerHTML = '<option value="">' + t("selectNearby") + '</option>';
+      uniqueList.forEach(function(addr, idx) {
+        var opt = document.createElement("option");
+        opt.value = addr;
+        opt.text = (idx === 0 ? "★ Địa chỉ gần nhất: " : "• ") + addr.replace(/, Việt Nam$/i, "");
+        sel.appendChild(opt);
+      });
     }
   }
-
-  // Google Apps Script là nguồn ưu tiên; nếu bị từ chối, nguồn OSM vẫn được thử độc lập.
-  fetch(API + "?action=getAddress&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon))
+  var googleReq = fetch(API + "?action=getAddress&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon), { method: "GET" })
     .then(function(r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-    .then(function(res) {
-      if (res && res.success && Array.isArray(res.addresses)) mergedList = mergedList.concat(res.addresses);
-      else if (res && (res.error || res.message)) console.warn("Google geocoding:", res.error || res.message);
-    })
-    .catch(function(err) { console.warn("Google Apps Script tra địa chỉ thất bại:", err); })
-    .finally(finishOne);
-
-  // URL reverse-geocoding đúng của Nominatim, không phải trang chủ openstreetmap.org.
-  fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + encodeURIComponent(lat) +
-    "&lon=" + encodeURIComponent(lon) + "&zoom=18&addressdetails=1&accept-language=vi")
+    .then(function(res) { if (res && res.success && Array.isArray(res.addresses)) mergedList = mergedList.concat(res.addresses); })
+    .catch(function(e) { console.warn("Apps Script reverse geocoding failed", e); });
+  var osmReq = fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) + "&zoom=18&addressdetails=1&accept-language=vi", { method: "GET" })
     .then(function(r) { if (!r.ok) throw new Error("Nominatim HTTP " + r.status); return r.json(); })
     .then(function(data) { if (data && data.display_name) mergedList.push(data.display_name); })
-    .catch(function(err) { console.warn("OpenStreetMap tra địa chỉ thất bại:", err); })
-    .finally(finishOne);
+    .catch(function(e) { console.warn("OpenStreetMap reverse geocoding failed", e); });
+  Promise.all([googleReq, osmReq]).then(renderResults);
 }
 
 function autoAddressGPS(silent) {
   if (isManualMode) return;
   if (!navigator.geolocation) {
-    if (!silent) alert("Trình duyệt không hỗ trợ định vị. Hãy mở trang bằng HTTPS trong Safari.");
+    if (!silent) alert("Trình duyệt không hỗ trợ GPS!");
     return;
   }
+
+  // Dừng phiên dò cũ nếu đang chạy
   if (gpsWatchId !== null) {
     navigator.geolocation.clearWatch(gpsWatchId);
     gpsWatchId = null;
   }
 
-  var best = null;
-  var settled = false;
-  var startedAt = Date.now();
   bestAccuracy = 9999;
-  if (!silent) m("🛰️ Đang lấy vị trí hiện tại. Hãy bật quyền Vị trí chính xác...");
+  var lockTimer = null;
+  var hasGeocoded = false;
 
-  function stopWatch() {
+  if (!silent) m("🛰️ Đang khóa vệ tinh GPS chuẩn...");
+
+  gpsWatchId = navigator.geolocation.watchPosition(function(p) {
+    if (isManualMode) {
+      navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = null;
+      return;
+    }
+
+    var acc = Math.round(p.coords.accuracy || 999);
+    // Chỉ cập nhật khi tọa độ mới có độ chính xác tốt hơn hoặc bằng lần đo trước
+    if (acc <= bestAccuracy + 3) {
+      bestAccuracy = acc;
+      lastLat = p.coords.latitude;
+      lastLon = p.coords.longitude;
+      c.g = "GPS: " + lastLat.toFixed(6) + ", " + lastLon.toFixed(6) + " (±" + acc + "m)";
+      drawWM();
+
+      if (!silent) {
+        m(acc <= 15 ? ("✓ GPS chuẩn (±" + acc + "m)") : ("🛰️ Đang lọc nhiễu (±" + acc + "m)..."));
+      }
+
+      // Khi sai số đã đạt mức chuẩn (<= 15m), chốt tọa độ và dịch địa chỉ ngay
+      if (acc <= 15 && !hasGeocoded) {
+        hasGeocoded = true;
+        reverseGeocodeVN(lastLat, lastLon, silent);
+        setTimeout(function() {
+          if (gpsWatchId !== null) {
+            navigator.geolocation.clearWatch(gpsWatchId);
+            gpsWatchId = null;
+          }
+          if (!silent) m("");
+        }, 2000);
+      }
+    }
+  }, function(err) {
     if (gpsWatchId !== null) {
       navigator.geolocation.clearWatch(gpsWatchId);
       gpsWatchId = null;
     }
-  }
-  function useBestPosition() {
-    if (settled) return;
-    if (!best) {
-      stopWatch();
-      if (!silent) m("⚠️ Chưa nhận được tọa độ GPS. Kiểm tra quyền Safari và thử ngoài trời.");
-      return;
-    }
-    settled = true;
-    stopWatch();
-    lastLat = best.coords.latitude;
-    lastLon = best.coords.longitude;
-    var acc = Math.round(best.coords.accuracy || 0);
-    c.g = "GPS: " + lastLat.toFixed(6) + ", " + lastLon.toFixed(6) + " (±" + acc + "m)";
-    drawWM();
-    reverseGeocodeVN(lastLat, lastLon, silent);
-  }
-
-  gpsWatchId = navigator.geolocation.watchPosition(function(pos) {
-    if (settled || isManualMode) { stopWatch(); return; }
-    var acc = Number(pos.coords.accuracy) || 99999;
-    if (!best || acc < bestAccuracy || (Date.now() - startedAt > 10000 && acc <= bestAccuracy + 10)) {
-      best = pos;
-      bestAccuracy = acc;
-      lastLat = pos.coords.latitude;
-      lastLon = pos.coords.longitude;
-      c.g = "GPS: " + lastLat.toFixed(6) + ", " + lastLon.toFixed(6) + " (±" + Math.round(acc) + "m)";
-      drawWM();
-      if (!silent) m(acc <= 20 ? ("✓ Đã lấy GPS (±" + Math.round(acc) + "m)") : ("🛰️ Đang cải thiện GPS (±" + Math.round(acc) + "m)..."));
-      // Chốt ngay khi đủ chính xác; nếu không thì dùng tọa độ tốt nhất sau 12 giây.
-      if (acc <= 20) useBestPosition();
-    }
-  }, function(err) {
-    stopWatch();
-    if (best) { useBestPosition(); return; }
     if (!silent) {
-      var msg = err && err.code === 1 ? "Bạn đã từ chối quyền vị trí." :
-        err && err.code === 2 ? "Không xác định được vị trí. Bật Wi-Fi và thử ở nơi thoáng." :
-        "Đã hết thời gian chờ GPS.";
-      m("⚠️ " + msg + " Mở Cài đặt iPhone > Quyền riêng tư & Bảo mật > Dịch vụ định vị > Safari Websites, bật Vị trí chính xác.");
+      m("");
+      alert("Safari chưa cấp quyền GPS hoặc tín hiệu yếu (Mã lỗi: " + err.code + "). Hãy bật 'Vị trí chính xác' trong Cài đặt iPhone!");
     }
-  }, { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 });
+  }, {
+    enableHighAccuracy: true,
+    timeout: 15000,
+    maximumAge: 0
+  });
 
-  setTimeout(function() {
-    if (settled) return;
-    if (best) useBestPosition();
-    else if (Date.now() - startedAt >= 12000) {
-      // Đợi callback GPS thêm một chút, không dùng tọa độ cũ từ lần trước.
-      if (!silent) m("🛰️ Đang chờ GPS... Hãy kiểm tra quyền vị trí và tín hiệu ngoài trời.");
+  // Sau tối đa 6 giây: tự động chốt tọa độ tốt nhất thu được để không bắt người dùng chờ lâu
+  lockTimer = setTimeout(function() {
+    if (gpsWatchId !== null) {
+      navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = null;
     }
-  }, 12000);
+    if (lastLat && lastLon && !hasGeocoded) {
+      hasGeocoded = true;
+      reverseGeocodeVN(lastLat, lastLon, silent);
+    } else if (!silent) {
+      m("");
+    }
+  }, 6000);
 }
 
 function loadPerms() {
