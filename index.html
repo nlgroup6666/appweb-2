@@ -1402,9 +1402,10 @@ if (document.getElementById("dStpBurst")) document.getElementById("dStpBurst").s
 if (document.getElementById("wmBox")) document.getElementById("wmBox").style.display = "none";
 if (document.getElementById("bWmPreview")) document.getElementById("bWmPreview").style.display = "none";
 document.getElementById("cG").checked = false;
-initAddress();
+if (document.getElementById("cG")) document.getElementById("cG").checked = false;
+if (typeof initAddress === "function") initAddress();
 setInterval(drawWM, 1000);
-syncOfflineQueue();
+if (typeof syncOfflineQueue === "function") syncOfflineQueue();
 var pid = new URLSearchParams(location.search).get("folderId");
 if (pid) {
   m(t("openingFolder"));
@@ -1412,6 +1413,7 @@ if (pid) {
     m(""); if (f && f.id) { setF(f.id, f.name, f.url); toggleDrawer(false); } else loadLv1();
   });
 } else { loadLv1(); }
+
 </script>
 </body>
 </html>
