@@ -1054,10 +1054,48 @@ function stageImage(el, wo, ho, doneCb, zoomFactor) {
     ctx.textAlign = iR ? "right" : "left"; var x = iR ? (cv.width - pd) : pd, y = iB ? (cv.height - pd - (ln.length - 1) * lh) : (pd + fz);
     ln.forEach(function(l) { ctx.fillText(l, x, y); y += lh; }); ctx.restore();
   }
-  stagedPhotos.push(cv.toDataURL("image/jpeg", 0.88));
-  cv.width = 0; cv.height = 0;
-  if (doneCb) doneCb();
+ // --- GIỮ NGUYÊN PHẦN TRÊN ---
+stagedPhotos.push(cv.toDataURL("image/jpeg", 0.80)); // <--- Đã sửa từ 0.88 xuống 0.80
+cv.width = 0; cv.height = 0;
+if (doneCb) doneCb();
 }
+
+// ========================================================
+// TÌM ĐẾN HÀM UPLOAD CŨ BÊN DƯỚI (ví dụ confirmUploadAll)
+// XÓA NỘI DUNG BÊN TRONG HÀM CŨ VÀ DÁN ĐÈ ĐOẠN MỚI VÀO ĐÂY:
+// ========================================================
+async function confirmUploadAll() { // <--- Giữ đúng tên hàm cũ của bạn
+  if (!stagedPhotos || stagedPhotos.length === 0) return;
+
+  try {
+    while (stagedPhotos.length > 0) {
+      var currentPhoto = stagedPhotos[0]; // Lấy từng ảnh một
+
+      var res = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "upload",       // <--- Kiểm tra xem code cũ đặt tên action là gì
+          folderId: curFolderId,  // <--- Kiểm tra xem code cũ đặt tên biến folder là gì
+          image: currentPhoto     // <--- Kiểm tra xem code cũ đặt tên trường ảnh là gì (image / data / file)
+        })
+      });
+
+      var data = await res.json();
+      if (data && (data.ok || data.success)) {
+        stagedPhotos.shift(); // Gửi xong tấm nào xóa khỏi RAM tấm đó
+        if (typeof renderStaged === "function") renderStaged(); // Cập nhật lại giao diện danh sách ảnh chờ
+      } else {
+        throw new Error((data && data.error) || "Lỗi khi tải ảnh lên");
+      }
+    }
+    m("Đã tải lên toàn bộ ảnh!");
+  } catch (err) {
+    console.error(err);
+    alert("Lỗi upload: " + err.message);
+  }
+}
+
 
 function snap() { if (!c.id) { toggleDrawer(true); return alert(t("alertSelectFirst")); } document.getElementById("ncam").click(); }
 function pickGal() { if (!c.id) { toggleDrawer(true); return alert(t("alertSelectFirst")); } document.getElementById("ngal").click(); }
