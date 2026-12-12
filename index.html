@@ -682,30 +682,42 @@ var dbPromise = new Promise(function(resolve) {
 
 function saveJobToOfflineDB(job) {
   return dbPromise.then(function(db) {
-    if (!db) return;
-    return new Promise(function(res) {
-      var tx = db.transaction("queue", "readwrite"); tx.objectStore("queue").add(job);
-      tx.oncomplete = function() { res(); }; tx.onerror = function() { res(); };
+    if (!db) throw new Error("Trình duyệt không hỗ trợ IndexedDB hoặc không mở được bộ nhớ tạm.");
+    return new Promise(function(resolve, reject) {
+      var tx;
+      try {
+        tx = db.transaction("queue", "readwrite");
+        tx.objectStore("queue").add(job);
+      } catch (e) { reject(e); return; }
+      tx.oncomplete = function() { resolve(); };
+      tx.onerror = function() { reject(tx.error || new Error("Không lưu được hàng đợi ảnh.")); };
+      tx.onabort = function() { reject(tx.error || new Error("Đã hủy lưu hàng đợi ảnh.")); };
     });
   });
 }
 
 function getAllOfflineJobs() {
   return dbPromise.then(function(db) {
-    if (!db) return [];
-    return new Promise(function(res) {
-      var tx = db.transaction("queue", "readonly"), req = tx.objectStore("queue").getAll();
-      req.onsuccess = function() { res(req.result || []); }; req.onerror = function() { res([]); };
+    if (!db) throw new Error("Không truy cập được bộ nhớ tạm IndexedDB.");
+    return new Promise(function(resolve, reject) {
+      var tx = db.transaction("queue", "readonly");
+      var req = tx.objectStore("queue").getAll();
+      req.onsuccess = function() { resolve(req.result || []); };
+      req.onerror = function() { reject(req.error || new Error("Không đọc được hàng đợi upload.")); };
+      tx.onerror = function() { reject(tx.error || new Error("Lỗi đọc hàng đợi upload.")); };
     });
   });
 }
 
 function deleteOfflineJob(id) {
   return dbPromise.then(function(db) {
-    if (!db) return;
-    return new Promise(function(res) {
-      var tx = db.transaction("queue", "readwrite"); tx.objectStore("queue").delete(id);
-      tx.oncomplete = function() { res(); }; tx.onerror = function() { res(); };
+    if (!db) throw new Error("Không truy cập được bộ nhớ tạm IndexedDB.");
+    return new Promise(function(resolve, reject) {
+      var tx = db.transaction("queue", "readwrite");
+      tx.objectStore("queue").delete(id);
+      tx.oncomplete = function() { resolve(); };
+      tx.onerror = function() { reject(tx.error || new Error("Không xóa được ảnh đã upload khỏi hàng đợi.")); };
+      tx.onabort = function() { reject(tx.error || new Error("Đã hủy cập nhật hàng đợi.")); };
     });
   });
 }
@@ -738,75 +750,69 @@ function clearStuckQueue() {
 
 function fetchWithTimeout(url, options, ms) {
   var ctrl = new AbortController();
-  var id = setTimeout(function() { ctrl.abort(); }, ms || 25000);
+  var id = setTimeout(function() { ctrl.abort(); }, ms || 30000);
   var opts = Object.assign({}, options || {}, { signal: ctrl.signal });
   return fetch(url, opts).finally(function() { clearTimeout(id); });
 }
 
-// =========================================================================
-// TỐI ƯU UPLOAD SONG SONG 2 LUỒNG (WORKER POOL = 2) - BỎ CHECKFILE THỪA
-// =========================================================================
+// Upload tuần tự: giảm đỉnh RAM và tránh dồn tải lên Google Apps Script.
 async function syncOfflineQueue() {
   if (isUploading) return;
-  var jobs = await getAllOfflineJobs();
-  if (!jobs || jobs.length === 0) return;
-
-  if (!navigator.onLine) {
-    m("📴 Mất mạng: " + jobs.length);
-    return;
-  }
-
   isUploading = true;
-  var pending = jobs.slice();
-  var remaining = pending.length;
-  m("⏳ Đang đẩy: " + remaining);
+  try {
+    var jobs = await getAllOfflineJobs();
+    if (!jobs.length) return;
+    if (!navigator.onLine) {
+      m("📴 Mất mạng: còn " + jobs.length + " ảnh trong hàng đợi");
+      return;
+    }
 
-  async function worker() {
-    while (pending.length > 0 && navigator.onLine) {
-      var job = pending.shift();
+    var remaining = jobs.length;
+    m("⏳ Đang tải lên Drive: " + remaining + " ảnh");
+    for (var i = 0; i < jobs.length; i++) {
+      if (!navigator.onLine) break;
+      var job = jobs[i];
       try {
         var res = await fetchWithTimeout(API, {
           method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(job.payload)
         }, 30000);
+        if (!res || !res.ok) throw new Error("Máy chủ trả HTTP " + (res ? res.status : "không có phản hồi"));
 
-        if (res && (res.ok || res.type === "opaque")) {
-          var ok = true;
-          try {
-            var json = await res.json();
-            if (json && json.success === false) ok = false;
-          } catch (e) {}
+        var data;
+        try { data = await res.json(); }
+        catch (parseErr) { throw new Error("Phản hồi máy chủ không phải JSON hợp lệ; giữ ảnh trong hàng đợi để tránh mất dữ liệu."); }
+        // Chấp nhận các định dạng thành công phổ biến, nhưng không xóa job nếu server báo lỗi.
+        // Tương thích phản hồi Apps Script hiện hữu: chỉ từ chối khi server báo lỗi rõ ràng.
+        // Không chấp nhận phản hồi không phải JSON ở bước trên.
+        var failed = !data || data.success === false || data.ok === false || data.status === "error";
+        if (failed) throw new Error((data && (data.error || data.message)) || "Máy chủ báo lưu ảnh thất bại.");
 
-          if (ok) {
-            c.img = job.folderUrl;
-            await deleteOfflineJob(job.id);
-            remaining--;
-            m(remaining > 0 ? ("⏳ Đang đẩy: " + remaining) : "✓ Đã lưu Drive");
-            continue;
-          }
-        }
-        throw new Error("Upload retry");
+        await deleteOfflineJob(job.id);
+        if (job.folderUrl) c.img = job.folderUrl;
+        remaining--;
+        m(remaining > 0 ? ("⏳ Đã tải xong, còn " + remaining + " ảnh") : "✓ Đã lưu ảnh lên Drive");
       } catch (err) {
-        await new Promise(function(r) { setTimeout(r, 1200); });
+        console.error("Upload queue failed:", err);
+        m("⚠️ Upload tạm dừng, còn ảnh trong hàng đợi. " + (err && err.message ? err.message : "Lỗi mạng"));
         break;
       }
     }
-  }
-  try {
-    // Chỉ chạy 1 worker duy nhất để tránh quá tải RAM trên iOS và tránh nghẽn Google Apps Script
-    await worker();
 
     var leftJobs = await getAllOfflineJobs();
-    if (leftJobs.length === 0) {
-      m("✓ Đã lưu Drive");
-      setTimeout(function() { m(""); }, 1500);
+    if (!leftJobs.length) {
+      m("✓ Đã lưu ảnh lên Drive");
+      setTimeout(function() { m(""); }, 1800);
     } else if (!navigator.onLine) {
-      m("📴 Mất mạng: " + leftJobs.length);
+      m("📴 Mất mạng: còn " + leftJobs.length + " ảnh trong hàng đợi");
     } else {
-      m("⚠️ Chờ mạng ổn định: " + leftJobs.length);
-      // Tự động thử đẩy tiếp sau 5 giây nếu vẫn còn ảnh kẹt (không đứng yên mãi)
-      setTimeout(syncOfflineQueue, 5000);
+      // Thử lại sau, không tạo nhiều worker song song.
+      setTimeout(function() { syncOfflineQueue(); }, 7000);
     }
+  } catch (err) {
+    console.error("Queue error:", err);
+    m("⚠️ Không đọc được hàng đợi upload: " + (err && err.message ? err.message : "lỗi bộ nhớ tạm"));
   } finally {
     isUploading = false;
   }
@@ -912,7 +918,7 @@ function renderReviewTray() {
   strip.innerHTML = "";
   stagedPhotos.forEach(function(du, idx) {
     var div = document.createElement("div"); div.className = "rev-item";
-    div.innerHTML = '<img src="' + du + '" onclick="previewStaged(' + idx + ')"><button type="button" class="rev-del" onclick="removeStaged(' + idx + ')">✕</button>';
+    div.innerHTML = '<img loading="lazy" decoding="async" draggable="false" src="' + du + '" onclick="previewStaged(' + idx + ')"><button type="button" class="rev-del" onclick="removeStaged(' + idx + ')">✕</button>';
     strip.appendChild(div);
   });
   previewStaged(stagedPhotos.length - 1);
@@ -1004,36 +1010,69 @@ function toggleFullPreview() {
   }
 }
 
-function removeStaged(idx) { stagedPhotos.splice(idx, 1); renderReviewTray(); }
+function removeStaged(idx) { stagedPhotos.splice(idx, 1); if (curStagedIdx >= stagedPhotos.length) curStagedIdx = Math.max(0, stagedPhotos.length - 1); renderReviewTray(); }
 
-function confirmUploadAll() {
+var isQueueingPhotos = false;
+
+async function confirmUploadAll() {
   if (!c.id) { toggleDrawer(true); return alert(t("alertSelectFirst")); }
-  if (stagedPhotos.length === 0) return;
-  var list = stagedPhotos.slice();
-  var shouldSaveLocal = document.getElementById("cSaveLocal") ? document.getElementById("cSaveLocal").checked : false;
-  stagedPhotos = [];
-  if (isReviewHidden) toggleFullPreview();
-  renderReviewTray();
+  if (!stagedPhotos || stagedPhotos.length === 0) return;
+  if (isQueueingPhotos) return;
 
-  var chain = Promise.resolve();
-  list.forEach(function(du, idx) {
-    totalSaved++;
-    var fName = getNextImgName();
-    var thbEl = document.getElementById("thb");
-    if (thbEl) {
-      thbEl.innerHTML = '<img src="' + du + '"><span id="cntBadge" class="badge" style="display:block">' + totalSaved + '</span>';
-    }
-    if (shouldSaveLocal) {
-      setTimeout(function() { downloadToIphone(du, fName); }, idx * 350);
-    }
-    chain = chain.then(function() {
-      return saveJobToOfflineDB({
-        folderUrl: c.url,
-        payload: { action: "uploadPhoto", base64Data: du, fileName: fName, folderId: c.id }
+  var folderId = c.id;
+  var folderUrl = c.url;
+  var shouldSaveLocal = document.getElementById("cSaveLocal") ? document.getElementById("cSaveLocal").checked : false;
+  // Giữ nguyên danh sách ảnh trên giao diện cho tới khi tất cả đã được ghi bền vững vào IndexedDB.
+  var list = stagedPhotos.slice();
+  isQueueingPhotos = true;
+  var btn = document.getElementById("btnConfirmUpload");
+  if (btn) { btn.disabled = true; btn.innerText = "Đang chuẩn bị " + list.length + " ảnh…"; }
+
+  var queuedCount = 0;
+  try {
+    for (var idx = 0; idx < list.length; idx++) {
+      var du = list[idx];
+      var fName = getNextImgName();
+      await saveJobToOfflineDB({
+        folderUrl: folderUrl,
+        payload: { action: "uploadPhoto", base64Data: du, fileName: fName, folderId: folderId }
       });
-    });
-  });
-  chain.then(function() { syncOfflineQueue(); });
+      queuedCount++;
+      totalSaved++;
+      var thbEl = document.getElementById("thb");
+      if (thbEl) {
+        thbEl.innerHTML = "";
+        var thumb = document.createElement("img");
+        thumb.src = du;
+        thumb.alt = "Ảnh vừa xếp hàng upload";
+        thbEl.appendChild(thumb);
+        var badge = document.createElement("span");
+        badge.id = "cntBadge"; badge.className = "badge"; badge.style.display = "block";
+        badge.textContent = String(totalSaved); thbEl.appendChild(badge);
+      }
+      if (shouldSaveLocal) downloadToIphone(du, fName);
+      if (btn) btn.innerText = "Đã lưu tạm " + (idx + 1) + "/" + list.length;
+    }
+
+    // Chỉ xóa khỏi màn hình sau khi toàn bộ ảnh đã được lưu an toàn vào hàng đợi.
+    stagedPhotos.splice(0, queuedCount);
+    if (isReviewHidden && stagedPhotos.length === 0) toggleFullPreview();
+    renderReviewTray();
+    m("✓ Đã lưu tạm " + queuedCount + " ảnh. Bắt đầu upload Drive…");
+    syncOfflineQueue();
+  } catch (err) {
+    // Các ảnh đã ghi thành công vào IndexedDB không được giữ lại để tránh xếp hàng trùng khi thử lại.
+    if (queuedCount > 0) {
+      stagedPhotos.splice(0, queuedCount);
+      renderReviewTray();
+      syncOfflineQueue();
+    }
+    console.error("Queue save failed:", err);
+    alert("Đã lưu tạm " + queuedCount + "/" + list.length + " ảnh. Các ảnh chưa lưu vẫn được giữ trên màn hình. Chi tiết: " + (err && err.message ? err.message : "lỗi bộ nhớ tạm"));
+  } finally {
+    isQueueingPhotos = false;
+    if (btn) { btn.disabled = false; if (stagedPhotos.length) btn.innerText = t("btnSaveDrive") + " (" + stagedPhotos.length + ")"; }
+  }
 }
 
 // =========================================================================
@@ -1046,8 +1085,12 @@ function stageImage(el, wo, ho, doneCb, zoomFactor) {
   if (wo / ho > rt) { sw = ho * rt; sx = (wo - sw) / 2; } else { sh = wo / rt; sy = (ho - sh) / 2; }
   if (z > 1) { var zw = sw / z, zh = sh / z; sx += (sw - zw) / 2; sy += (sh - zh) / 2; sw = zw; sh = zh; }
 
-  cv.width = Math.round(sw);
-  cv.height = Math.round(sh);
+  // Giới hạn cạnh dài 2560 px: đủ nét cho xem/chia sẻ, giảm đáng kể RAM và dung lượng upload.
+  // Tỉ lệ crop và vị trí watermark vẫn giữ nguyên.
+  var maxSide = 2560;
+  var scale = Math.min(1, maxSide / Math.max(sw, sh));
+  cv.width = Math.max(1, Math.round(sw * scale));
+  cv.height = Math.max(1, Math.round(sh * scale));
   ctx.drawImage(el, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
   if (c.s) {
     var ln = drawWM().split("\n"), baseDim = Math.min(cv.width, cv.height), sc = baseDim / 380;
@@ -1063,62 +1106,30 @@ cv.width = 0; cv.height = 0;
 if (doneCb) doneCb();
 }
 
-// ========================================================
-// TÌM ĐẾN HÀM UPLOAD CŨ BÊN DƯỚI (ví dụ confirmUploadAll)
-// XÓA NỘI DUNG BÊN TRONG HÀM CŨ VÀ DÁN ĐÈ ĐOẠN MỚI VÀO ĐÂY:
-// ========================================================
-async function confirmUploadAll() { // <--- Giữ đúng tên hàm cũ của bạn
-  if (!stagedPhotos || stagedPhotos.length === 0) return;
-
-  try {
-    while (stagedPhotos.length > 0) {
-      var currentPhoto = stagedPhotos[0]; // Lấy từng ảnh một
-
-      var res = await fetch(API, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "upload",       // <--- Kiểm tra xem code cũ đặt tên action là gì
-          folderId: curFolderId,  // <--- Kiểm tra xem code cũ đặt tên biến folder là gì
-          image: currentPhoto     // <--- Kiểm tra xem code cũ đặt tên trường ảnh là gì (image / data / file)
-        })
-      });
-
-      var data = await res.json();
-      if (data && (data.ok || data.success)) {
-        stagedPhotos.shift(); // Gửi xong tấm nào xóa khỏi RAM tấm đó
-        if (typeof renderStaged === "function") renderStaged(); // Cập nhật lại giao diện danh sách ảnh chờ
-      } else {
-        throw new Error((data && data.error) || "Lỗi khi tải ảnh lên");
-      }
-    }
-    m("Đã tải lên toàn bộ ảnh!");
-  } catch (err) {
-    console.error(err);
-    alert("Lỗi upload: " + err.message);
-  }
-}
-
 
 function snap() { if (!c.id) { toggleDrawer(true); return alert(t("alertSelectFirst")); } document.getElementById("ncam").click(); }
 function pickGal() { if (!c.id) { toggleDrawer(true); return alert(t("alertSelectFirst")); } document.getElementById("ngal").click(); }
 
+var isProcessingFiles = false;
 function onFiles(inp) {
+  if (isProcessingFiles) { m("⏳ Đang xử lý lô ảnh trước, vui lòng đợi…"); return; }
   var files = Array.prototype.slice.call(inp.files || []);
   if (!files.length) return;
+  isProcessingFiles = true;
   m(c.s ? ("Đang đóng dấu " + files.length + " ảnh...") : ("Đang nạp " + files.length + " ảnh gốc..."));
   var idx = 0;
   function nextFile() {
-    if (idx >= files.length) { m(""); renderReviewTray(); inp.value = ""; return; }
+    if (idx >= files.length) { m(""); renderReviewTray(); inp.value = ""; isProcessingFiles = false; return; }
     var file = files[idx];
 
     // Luồng Bypass 0% RAM: Khi tắt Stamp và không ép đổi tỉ lệ 16:9, nạp thẳng ảnh gốc do chip Apple nén
     if (!c.s && !c.r && file.type === "image/jpeg") {
       var rdDirect = new FileReader();
       rdDirect.onload = function(e) {
-        stagedPhotos.push(e.target.result);
+        if (e.target && e.target.result) stagedPhotos.push(e.target.result);
         idx++; nextFile();
       };
+      rdDirect.onerror = function() { console.error("Không đọc được ảnh:", file.name); idx++; nextFile(); };
       rdDirect.readAsDataURL(file);
       return;
     }
@@ -1141,9 +1152,11 @@ function onFiles(inp) {
       var rd = new FileReader();
       rd.onload = function(e) {
         var im = new Image();
-        im.onload = function() { stageImage(im, im.width, im.height, function() { idx++; nextFile(); }, 1); };
+        im.onload = function() { stageImage(im, im.width, im.height, function() { im.onload = null; im.onerror = null; im.src = ""; idx++; nextFile(); }, 1); };
+        im.onerror = function() { idx++; nextFile(); };
         im.src = e.target.result;
       };
+      rd.onerror = function() { idx++; nextFile(); };
       rd.readAsDataURL(f);
     }
   }
