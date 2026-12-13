@@ -1007,105 +1007,97 @@ function fetchWithTimeout(url, options, ms) {
 // 6. UPLOAD SONG SONG 2 LUỒNG (WORKER POOL = 2) + CHỐNG TRÙNG LẶP
 // =========================================================================
 async function syncOfflineQueue() {
-  if (isUploading) return;
+  if (isUploading) {
+    m("⏳ Hệ thống đang bận tải ảnh, vui lòng đợi...");
+    return;
+  }
   var jobs = await getAllOfflineJobs();
-  if (!jobs.length) return;
-  if (!navigator.onLine) { m("📴 Mất mạng: còn " + jobs.length + " ảnh trong hàng đợi"); return; }
+  if (!jobs || !jobs.length) {
+    m("✓ Không có ảnh nào đang chờ tải.");
+    setTimeout(function() { m(""); }, 1500);
+    return;
+  }
+  if (!navigator.onLine) {
+    m("📴 Mất mạng: còn " + jobs.length + " ảnh trong hàng đợi");
+    return;
+  }
 
   isUploading = true;
   var totalJobs = jobs.length;
   var completedCount = 0;
-  var failedCount = 0;
-  var currentIndex = 0;
-  var CONCURRENCY = 2;
 
   try {
-    var folderGroups = {};
-    jobs.forEach(function(j) {
-      if (j.payload && j.payload.folderId && j.payload.fileName) {
-        if (!folderGroups[j.payload.folderId]) folderGroups[j.payload.folderId] = [];
-        folderGroups[j.payload.folderId].push(j.payload.fileName);
+    for (var i = 0; i < jobs.length; i++) {
+      if (!navigator.onLine) {
+        m("📴 Mất mạng: còn " + (totalJobs - completedCount) + " ảnh");
+        break;
       }
-    });
 
-    var alreadyUploaded = [];
-    for (var fId in folderGroups) {
-      try {
-        var chkUrl = API + "?action=checkFiles&folderId=" + encodeURIComponent(fId) + "&fileNames=" + encodeURIComponent(folderGroups[fId].join(","));
-        var chkRes = await fetchWithTimeout(chkUrl, {}, 10000);
-        var chkJson = await chkRes.json();
-        if (chkJson && chkJson.success && Array.isArray(chkJson.found)) {
-          alreadyUploaded = alreadyUploaded.concat(chkJson.found);
-        }
-      } catch (e) {}
-    }
-
-    var jobsToSend = [];
-    for (var k = 0; k < jobs.length; k++) {
-      var jb = jobs[k];
-      if (jb.payload && alreadyUploaded.indexOf(jb.payload.fileName) > -1) {
-        await deleteOfflineJob(jb.id);
-        completedCount++;
-      } else {
-        jobsToSend.push(jb);
+      var job = jobs[i];
+      if (!job || !job.payload) {
+        if (job && job.id) await deleteOfflineJob(job.id);
+        continue;
       }
-    }
 
-    async function worker() {
-      while (currentIndex < jobsToSend.length) {
-        if (!navigator.onLine) break;
-        var job = jobsToSend[currentIndex++];
-        var success = false;
-        var retries = 0;
+      m("⏳ Đang tải ảnh " + (completedCount + 1) + "/" + totalJobs + " (" + job.payload.fileName + ")...");
 
-        while (!success && retries <= 2) {
-          try {
-            m("⏳ Đang tải ảnh (" + (completedCount + 1) + "/" + totalJobs + ")...");
-            var res = await fetchWithTimeout(API, {
-              method: "POST",
-              headers: { "Content-Type": "text/plain;charset=utf-8" },
-              body: JSON.stringify(job.payload)
-            }, 40000);
+      var success = false;
+      var retries = 0;
 
-            if (!res || !res.ok) throw new Error("HTTP " + (res ? res.status : "lỗi"));
-            var json = JSON.parse(await res.text());
-            if (!json || (json.success !== true && json.ok !== true)) {
-              throw new Error((json && json.error) || "Server chưa xác nhận");
-            }
+      while (!success && retries <= 2) {
+        try {
+          var res = await fetchWithTimeout(API, {
+            method: "POST",
+            redirect: "follow",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(job.payload)
+          }, 45000);
 
-            await deleteOfflineJob(job.id);
-            if (job.folderUrl) c.img = job.folderUrl;
-            completedCount++;
-            success = true;
-            m("⏳ Đã xong " + completedCount + "/" + totalJobs + " ảnh...");
-          } catch (err) {
-            retries++;
-            if (retries > 2) failedCount++;
-            else await new Promise(function(r) { setTimeout(r, 1500); });
+          if (!res || !res.ok) {
+            throw new Error("HTTP " + (res ? res.status : "Không phản hồi"));
           }
+
+          var rawText = await res.text();
+          var json;
+          try {
+            json = JSON.parse(rawText);
+          } catch (parseErr) {
+            throw new Error("Server trả về sai định dạng (Kiểm tra quyền Deploy Apps Script)");
+          }
+
+          if (!json || (json.success !== true && json.ok !== true)) {
+            throw new Error((json && json.error) || "Drive từ chối lưu file");
+          }
+
+          await deleteOfflineJob(job.id);
+          if (job.folderUrl) c.img = job.folderUrl;
+          completedCount++;
+          success = true;
+          m("✓ Đã xong " + completedCount + "/" + totalJobs + " ảnh");
+        } catch (err) {
+          retries++;
+          if (retries > 2) {
+            m("⚠️ Lỗi tải " + job.payload.fileName + ": " + (err.message || err));
+            return;
+          }
+          m("🔄 Mạng yếu, đang thử lại lần " + retries + " (" + job.payload.fileName + ")...");
+          await new Promise(function(r) { setTimeout(r, 1500); });
         }
       }
     }
-
-    var workers = [];
-    for (var w = 0; w < Math.min(CONCURRENCY, jobsToSend.length); w++) {
-      workers.push(worker());
-    }
-    await Promise.all(workers);
 
     var left = await getAllOfflineJobs();
-    if (!left.length) {
-      m("✓ Đã tải hết " + totalJobs + " ảnh lên Drive!");
+    if (!left || left.length === 0) {
+      m("✓ Đã tải xong 100% (" + totalJobs + " ảnh) lên Drive!");
       setTimeout(function() { m(""); }, 2500);
-    } else if (!navigator.onLine) {
-      m("📴 Mất mạng: còn " + left.length + " ảnh trong hàng đợi");
-    } else if (failedCount > 0) {
-      m("⚠️ Xong " + completedCount + "/" + totalJobs + " ảnh. Còn " + left.length + " ảnh lỗi mạng, bấm 🔄 để thử lại.");
     }
+  } catch (fatalErr) {
+    m("❌ Lỗi tiến trình tải: " + (fatalErr.message || fatalErr));
   } finally {
     isUploading = false;
   }
 }
+
 
 window.addEventListener("online", syncOfflineQueue);
 
