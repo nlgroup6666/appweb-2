@@ -862,7 +862,7 @@ function stageImage(source, srcW, srcH, onDone, zoomFactor) {
     }
     var cropX = (srcW - cropW) / 2, cropY = (srcH - cropH) / 2;
 
-    var maxDim = 3840;
+    var maxDim = 2048;
     var outW = Math.round(cropW), outH = Math.round(cropH);
     if (outW > maxDim || outH > maxDim) {
       var scale = Math.min(maxDim / outW, maxDim / outH);
@@ -1269,39 +1269,87 @@ function removeStaged(idx) { stagedPhotos.splice(idx, 1); renderReviewTray(); }
 var isQueueingPhotos = false;
 async function confirmUploadAll() {
   if (!c.id) { toggleDrawer(true); alert(t("alertSelectFirst")); return; }
-  if (isQueueingPhotos || !stagedPhotos || stagedPhotos.length === 0) return;
+  if (isQueueingPhotos) return;
+  if (!stagedPhotos || stagedPhotos.length === 0) {
+    alert("Khay ảnh đang trống (0 ảnh)!");
+    return;
+  }
+
   isQueueingPhotos = true;
   var count = stagedPhotos.length;
   var shouldSaveLocal = document.getElementById("cSaveLocal") ? document.getElementById("cSaveLocal").checked : false;
   var savedCount = 0;
+
   try {
     while (stagedPhotos.length > 0) {
       var du = stagedPhotos[0];
       var fName = getNextImgName();
-      await saveJobToOfflineDB({
-        folderUrl: c.url,
-        payload: { action: "uploadPhoto", base64Data: du, fileName: fName, folderId: c.id }
+      m("⏳ Đang gửi thẳng ảnh " + (savedCount + 1) + "/" + count + " lên Drive...");
+
+      var ctrl = new AbortController();
+      var timer = setTimeout(function() { ctrl.abort(); }, 45000);
+
+      var res = await fetch(API, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "uploadPhoto",
+          base64Data: du,
+          fileName: fName,
+          folderId: c.id
+        }),
+        signal: ctrl.signal
       });
+      clearTimeout(timer);
+
+      if (!res || !res.ok) {
+        throw new Error("Máy chủ báo lỗi HTTP " + (res ? res.status : "Không có phản hồi"));
+      }
+
+      var raw = await res.text();
+      var json;
+      try {
+        json = JSON.parse(raw);
+      } catch (e) {
+        throw new Error("Apps Script trả về sai định dạng (Kiểm tra lại quyền Deploy 'Anyone')");
+      }
+
+      if (!json || (json.success !== true && json.ok !== true)) {
+        throw new Error((json && json.error) || "Google Drive từ chối lưu ảnh");
+      }
+
       stagedPhotos.shift();
       savedCount++;
       totalSaved++;
-      if (shouldSaveLocal) { try { downloadToIphone(du, fName); } catch (e) {} }
+      if (json.folderUrl) c.img = json.folderUrl;
+
+      if (shouldSaveLocal) {
+        try { downloadToIphone(du, fName); } catch (e) {}
+      }
+
       var thbEl = document.getElementById("thb");
       if (thbEl) {
         thbEl.innerHTML = '<img src="' + du + '" alt="Ảnh gần nhất"><span class="badge" style="display:block">' + totalSaved + '</span>';
       }
       renderReviewTray();
-      m("Đã lưu an toàn " + savedCount + "/" + count + " ảnh vào hàng đợi");
+      m("✓ Đã tải xong " + savedCount + "/" + count + " ảnh!");
     }
+
     if (isReviewHidden) toggleFullPreview();
     renderReviewTray();
-    await syncOfflineQueue();
+    m("🎉 Hoàn tất! Đã lưu " + savedCount + " ảnh lên Drive.");
+    setTimeout(function() { m(""); }, 3000);
+
   } catch (err) {
-    m("❌ Không lưu được ảnh vào hàng đợi: " + (err.message || err));
+    console.error("Upload failed:", err);
+    m("❌ Dừng tải: " + (err.message || err));
+    alert("❌ Lỗi khi tải ảnh lên Drive:\n" + (err.message || err));
   } finally {
     isQueueingPhotos = false;
   }
 }
+
 
 function snap() { if (!c.id) { toggleDrawer(true); return alert(t("alertSelectFirst")); } document.getElementById("ncam").click(); }
 function pickGal() { if (!c.id) { toggleDrawer(true); return alert(t("alertSelectFirst")); } document.getElementById("ngal").click(); }
