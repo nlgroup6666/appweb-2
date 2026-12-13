@@ -297,24 +297,48 @@ async function doLogin() {
   var st = document.getElementById("loginStatus");
   if (!u || !p) { st.innerText = "Vui lòng nhập tài khoản và mật khẩu"; return; }
   st.innerText = "⏳ Đang kiểm tra...";
+
   try {
-    var res = await fetch(API, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "login", username: u, password: p })
-    });
-    var json = await res.json();
-    if (json && json.success) {
-      localStorage.setItem("cam_user", JSON.stringify(json.user));
+    // Thêm ?t=Date.now() để tránh Safari lưu cache cũ khi bạn vừa đổi mật khẩu
+    var res = await fetch("./user.json?t=" + Date.now());
+    if (!res.ok) throw new Error("Không tìm thấy file user.json trên GitHub");
+    var data = await res.json();
+
+    var matchedUser = null;
+
+    // Trường hợp 1: user.json là mảng [{ username: "...", password: "..." }] hoặc [{ user: "...", pass: "..." }]
+    if (Array.isArray(data)) {
+      matchedUser = data.find(function(item) {
+        var dbUser = item.username || item.user || "";
+        var dbPass = item.password || item.pass || "";
+        return String(dbUser) === u && String(dbPass) === p;
+      });
+    } 
+    // Trường hợp 2: user.json là object { "admin": "123456" }
+    else if (data && typeof data === "object") {
+      if (data[u] !== undefined && String(data[u]) === p) {
+        matchedUser = { username: u, name: u };
+      } else if (Array.isArray(data.users)) {
+        matchedUser = data.users.find(function(item) {
+          var dbUser = item.username || item.user || "";
+          var dbPass = item.password || item.pass || "";
+          return String(dbUser) === u && String(dbPass) === p;
+        });
+      }
+    }
+
+    if (matchedUser) {
+      localStorage.setItem("cam_user", JSON.stringify(matchedUser));
       document.getElementById("loginOverlay").style.display = "none";
       st.innerText = "";
     } else {
-      st.innerText = json.error || "Sai tài khoản hoặc mật khẩu";
+      st.innerText = "Sai tên đăng nhập hoặc mật khẩu!";
     }
   } catch (e) {
-    st.innerText = "Lỗi kết nối máy chủ. Kiểm tra lại link API!";
+    st.innerText = "Lỗi đọc user.json: " + (e.message || e);
   }
 }
+
 
 function doLogout() {
   if (confirm("Bạn muốn đăng xuất?")) {
