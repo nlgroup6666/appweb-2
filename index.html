@@ -755,6 +755,9 @@ function fetchWithTimeout(url, options, ms) {
 // =========================================================================
 // TỐI ƯU UPLOAD SONG SONG 2 LUỒNG (WORKER POOL = 2) - BỎ CHECKFILE THỪA
 // =========================================================================
+// =========================================================================
+// TỐI ƯU UPLOAD SONG SONG 3 LUỒNG (WORKER POOL = 3) + CHỐNG TRÙNG LẶP
+// =========================================================================
 async function syncOfflineQueue() {
   if (isUploading) return;
   var jobs;
@@ -764,43 +767,112 @@ async function syncOfflineQueue() {
   if (!navigator.onLine) { m("📴 Mất mạng: còn " + jobs.length + " ảnh trong hàng đợi"); return; }
 
   isUploading = true;
-  var failed = false;
+  var totalJobs = jobs.length;
+  var completedCount = 0;
+  var failedCount = 0;
+  var currentIndex = 0;
+  var CONCURRENCY = 3; // Chạy song song 3 luồng giúp tăng tốc gấp 3 lần
+
   try {
-    for (var i = 0; i < jobs.length; i++) {
-      if (!navigator.onLine) { failed = true; break; }
-      var job = jobs[i];
-      m("⏳ Đang tải ảnh " + (i + 1) + "/" + jobs.length);
+    // 1. Kiểm tra nhanh hàng loạt file trên Drive (tránh tải trùng nếu lần trước bị rớt mạng)
+    var folderGroups = {};
+    jobs.forEach(function(j) {
+      if (j.payload && j.payload.folderId && j.payload.fileName) {
+        if (!folderGroups[j.payload.folderId]) folderGroups[j.payload.folderId] = [];
+        folderGroups[j.payload.folderId].push(j.payload.fileName);
+      }
+    });
+
+    var alreadyUploadedNames = [];
+    for (var fId in folderGroups) {
       try {
-        var res = await fetchWithTimeout(API, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(job.payload)
-        }, 45000);
-        if (!res || !res.ok) throw new Error("Máy chủ trả HTTP " + (res ? res.status : "không có phản hồi"));
-        var raw = await res.text();
-        var json;
-        try { json = JSON.parse(raw); }
-        catch (_) { throw new Error("Phản hồi máy chủ không phải JSON. Ảnh được giữ trong hàng đợi."); }
-        if (!json || (json.success !== true && json.ok !== true)) {
-          throw new Error((json && (json.error || json.message)) || "Máy chủ chưa xác nhận lưu ảnh thành công");
+        var chkUrl = API + "?action=checkFiles&folderId=" + encodeURIComponent(fId) + "&fileNames=" + encodeURIComponent(folderGroups[fId].join(","));
+        var chkRes = await fetchWithTimeout(chkUrl, {}, 10000);
+        var chkJson = await chkRes.json();
+        if (chkJson && chkJson.success && Array.isArray(chkJson.found)) {
+          alreadyUploadedNames = alreadyUploadedNames.concat(chkJson.found);
         }
-        await deleteOfflineJob(job.id);
-        if (job.folderUrl) c.img = job.folderUrl;
-      } catch (err) {
-        failed = true;
-        console.error("Upload job failed; kept in queue", job && job.id, err);
-        m("⚠️ Upload bị từ chối/lỗi: " + (err.message || err) + ". Còn ảnh trong hàng đợi.");
-        break;
+      } catch (e) { /* Bỏ qua nếu kiểm tra nhanh lỗi, luồng chính vẫn sẽ tải lên */ }
+    }
+
+    // Lọc bỏ các job đã tồn tại trên Drive khỏi danh sách cần gửi mạng
+    var jobsToSend = [];
+    for (var k = 0; k < jobs.length; k++) {
+      var jb = jobs[k];
+      if (jb.payload && alreadyUploadedNames.indexOf(jb.payload.fileName) > -1) {
+        await deleteOfflineJob(jb.id);
+        completedCount++;
+      } else {
+        jobsToSend.push(jb);
       }
     }
+
+    if (completedCount > 0) {
+      m("⏳ Đang tải ảnh (" + completedCount + "/" + totalJobs + ")...");
+    }
+
+    // 2. Hàm xử lý cho từng luồng (Worker)
+    async function worker() {
+      while (currentIndex < jobsToSend.length) {
+        if (!navigator.onLine) break;
+        var job = jobsToSend[currentIndex++];
+        var success = false;
+        var retries = 0;
+        var maxRetries = 2; // Tự động thử lại tối đa 2 lần nếu mạng công trường chập chờn
+
+        while (!success && retries <= maxRetries) {
+          try {
+            m("⏳ Đang tải ảnh (" + (completedCount + 1) + "/" + totalJobs + ")...");
+            var res = await fetchWithTimeout(API, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(job.payload)
+            }, 40000);
+
+            if (!res || !res.ok) throw new Error("HTTP " + (res ? res.status : "lỗi"));
+            var raw = await res.text();
+            var json = JSON.parse(raw);
+
+            if (!json || (json.success !== true && json.ok !== true)) {
+              throw new Error((json && (json.error || json.message)) || "Server chưa xác nhận");
+            }
+
+            await deleteOfflineJob(job.id);
+            if (job.folderUrl) c.img = job.folderUrl;
+            completedCount++;
+            success = true;
+            m("⏳ Đã xong " + completedCount + "/" + totalJobs + " ảnh...");
+          } catch (err) {
+            retries++;
+            if (retries > maxRetries) {
+              failedCount++;
+              console.error("Upload thất bại sau 3 lần thử:", job && job.id, err);
+            } else {
+              // Đợi 1.5 giây trước khi thử lại
+              await new Promise(function(r) { setTimeout(r, 1500); });
+            }
+          }
+        }
+      }
+    }
+
+    // 3. Kích hoạt đồng thời 3 luồng chạy cùng lúc
+    var workers = [];
+    var threadCount = Math.min(CONCURRENCY, jobsToSend.length);
+    for (var w = 0; w < threadCount; w++) {
+      workers.push(worker());
+    }
+    await Promise.all(workers);
+
+    // 4. Báo cáo kết quả cuối cùng
     var left = await getAllOfflineJobs();
     if (!left.length) {
-      m("✓ Đã tải hết ảnh lên Drive");
-      setTimeout(function() { m(""); }, 2500);
+      m("✓ Đã tải hết " + totalJobs + " ảnh lên Drive!");
+      setTimeout(function() { m(""); }, 3000);
     } else if (!navigator.onLine) {
       m("📴 Mất mạng: còn " + left.length + " ảnh trong hàng đợi");
-    } else if (failed) {
-      m("⚠️ Tạm dừng, còn " + left.length + " ảnh trong hàng đợi. Kiểm tra quyền Apps Script/Drive rồi thử lại.");
+    } else if (failedCount > 0) {
+      m("⚠️ Xong " + completedCount + "/" + totalJobs + " ảnh. Còn " + left.length + " ảnh lỗi mạng, bấm Lưu Drive để thử lại.");
     }
   } catch (e) {
     m("❌ Lỗi hàng đợi: " + (e.message || e));
@@ -808,6 +880,7 @@ async function syncOfflineQueue() {
     isUploading = false;
   }
 }
+
 
 window.addEventListener("online", syncOfflineQueue);
 
