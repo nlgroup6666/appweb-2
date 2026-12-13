@@ -2,658 +2,933 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Camera Nghiệm Thu</title>
+<meta name="apple-mobile-web-app-title" content="Camera NT">
+<title>Note Group</title>
 <style>
-  :root {
-    --bg: #000000;
-    --card: #1c1c1e;
-    --border: #38383a;
-    --text: #ffffff;
-    --sub: #98989d;
-    --blue: #0a84ff;
-    --green: #30d158;
-    --orange: #ff9f0a;
-    --red: #ff453a;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { margin: 0; background: var(--bg); color: var(--text); overflow: hidden; height: 100dvh; display: flex; flex-direction: column; }
-  button { border: none; border-radius: 10px; font-weight: 600; cursor: pointer; color: #fff; padding: 10px 14px; font-size: 14px; transition: opacity 0.15s; }
-  button:active { opacity: 0.7; }
-  .blue { background: var(--blue); }
-  .green { background: var(--green); color: #000; }
-  .orange { background: var(--orange); color: #000; }
-  .red { background: var(--red); }
-  .gray { background: #2c2c2e; border: 1px solid var(--border); }
-  .mini-btn { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
-  input, select, textarea { width: 100%; background: #2c2c2e; border: 1px solid #48484a; color: #fff; padding: 10px 12px; border-radius: 10px; font-size: 14px; outline: none; }
-  input:focus, select:focus { border-color: var(--blue); }
+.login-overlay{position:fixed;inset:0;background:rgba(10,10,12,.98);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-box{width:100%;max-width:340px;background:#1c1c1e;border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:24px 20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 15px 40px rgba(0,0,0,.9)}
+.login-box input{width:100%;background:#2c2c2e;border:1px solid #48484a;color:#fff;padding:12px;border-radius:12px;font-size:15px;outline:none}
+.login-box input:focus{border-color:#007aff}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#000;color:#fff;height:100dvh;width:100vw;overflow:hidden;position:relative;user-select:none}
+#msg{position:fixed;top:max(54px,calc(env(safe-area-inset-top) + 46px));left:50%;transform:translateX(-50%);background:rgba(0,122,255,.94);color:#fff;padding:6px 14px;border-radius:16px;font-size:12px;font-weight:700;z-index:120;display:none;box-shadow:0 4px 12px rgba(0,0,0,.5);white-space:nowrap}
+.cam-stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000;z-index:1}
+.box{position:relative;width:100%;height:100%;background:#111;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#pImg{width:100%;height:100%;object-fit:contain;display:none}
+.grid{position:absolute;inset:0;pointer-events:none;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);z-index:5}
+.grid div{border:.5px solid rgba(255,255,255,.15)}
+.wm{position:absolute;padding:10px 14px;pointer-events:none;text-shadow:0 1px 4px #000,0 0 2px #000;line-height:1.35;max-width:88%;white-space:pre-wrap;font-weight:700;z-index:10;font-size:14px}
+.pos-br{bottom:215px;right:12px;text-align:right}
+.pos-bl{bottom:215px;left:12px;text-align:left}
+.pos-tr{top:64px;right:12px;text-align:right}
+.pos-tl{top:64px;left:12px;text-align:left}
+.top-hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;z-index:30;display:flex;flex-direction:column;gap:8px}
+.pill-bar{display:flex;align-items:center;justify-content:space-between;gap:5px;background:rgba(28,28,30,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:8px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.15)}
+.folder-pill{flex:1;min-width:0;display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:#ffcc00;cursor:pointer}
+.folder-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folder-drawer{background:rgba(28,28,30,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.15);display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.8)}
+.folder-drawer.collapsed{display:none}
+.row-bar{display:flex;gap:6px}
+select,input[type="text"],input[type="email"]{flex:1;min-width:0;background:#2c2c2e;border:1px solid #48484a;color:#fff;padding:10px;border-radius:10px;font-size:14px;outline:none}
+button{border:none;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;padding:8px 12px;color:#fff;background:#3a3a3c}
+button:active{opacity:.75}
+.blue{background:#007aff}
+.green{background:#34c759;color:#000}
+.orange{background:#ff9f0a;color:#000}
+.mini-btn{padding:6px 8px;font-size:11px;border-radius:8px;white-space:nowrap}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#34c759;margin-left:5px;transition:background .15s}
+.dot.off{background:#ff3b30 !important}
 
-  /* Login Overlay */
-  .login-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; }
-  .login-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 14px; }
+.review-bar{position:fixed;bottom:148px;left:10px;right:10px;z-index:45;background:rgba(28,28,30,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:10px;border-radius:14px;border:1.5px solid #34c759;display:none;flex-direction:column;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.85)}
+.review-strip{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;touch-action:pan-x}
+.rev-item{position:relative;width:64px;height:64px;flex-shrink:0;border-radius:10px;overflow:hidden;border:2px solid rgba(255,255,255,.35)}
+.rev-item.active{border-color:#ffcc00;transform:scale(1.05)}
+.rev-item img{width:100%;height:100%;object-fit:cover}
+.rev-del{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:rgba(255,59,48,.95);color:#fff;font-size:11px;padding:0;display:flex;align-items:center;justify-content:center}
 
-  /* Top HUD */
-  .top-hud { position: fixed; top: 0; left: 0; right: 0; z-index: 50; padding: max(10px, env(safe-area-inset-top)) 12px 10px; background: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .folder-pill { background: rgba(28,28,30,0.9); border: 1px solid var(--border); padding: 6px 12px; border-radius: 20px; font-size: 13px; display: flex; align-items: center; gap: 6px; max-width: 62%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .status-toast { position: fixed; top: max(56px, calc(env(safe-area-inset-top) + 46px)); left: 50%; transform: translateX(-50%); background: rgba(28,28,30,0.92); border: 1px solid var(--border); padding: 6px 14px; border-radius: 20px; font-size: 12px; z-index: 60; white-space: nowrap; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+.bottom-hud{position:fixed;bottom:0;left:0;right:0;z-index:35;background:linear-gradient(to top,rgba(0,0,0,.95) 75%,transparent);padding:8px 12px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.quick-links{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.link-chip{background:rgba(44,44,46,.88);border:1px solid rgba(255,255,255,.15);padding:6px 10px;border-radius:16px;font-size:11px;color:#fff}
+.cam-controls{display:flex;justify-content:space-between;align-items:center;padding:0 12px}
+.shutter{width:70px;height:70px;border-radius:50%;border:4px solid #fff;background:transparent;padding:4px;display:flex;align-items:center;justify-content:center}
+.shutter-in{width:100%;height:100%;border-radius:50%;background:#ff9f0a;display:flex;align-items:center;justify-content:center;font-size:24px}
+.thb-box{width:48px;height:48px;border-radius:12px;background:#2c2c2e;border:1.5px solid rgba(255,255,255,.25);overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;font-size:18px}
+.thb-box img{width:100%;height:100%;object-fit:cover}
+.thb-box .badge{position:absolute;top:-2px;right:-2px;background:#34c759;color:#000;font-size:10px;font-weight:800;padding:1px 5px;border-radius:10px}
 
-  /* Main Stage */
-  .cam-stage { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #0a0a0c; padding: 65px 12px 160px; overflow-y: auto; }
-  .control-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 10px; }
-  .row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #2c2c2e; font-size: 14px; }
-  .row:last-child { border-bottom: none; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; background: var(--red); }
+.burst-overlay{position:fixed;inset:0;background:#000;z-index:80;display:none;flex-direction:column;justify-content:space-between}
+.burst-stage{position:fixed;top:52px;bottom:145px;left:0;right:0;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
+.burst-frame{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid #ffcc00;box-shadow:0 0 0 9999px rgba(0,0,0,.78)}
+.burst-frame video{width:100%;height:100%;object-fit:cover;transition:transform .2s ease}
+.burst-grid{position:absolute;inset:0;pointer-events:none;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);z-index:3}
+.burst-grid div{border:.5px solid rgba(255,255,255,.32)}
+.burst-center-mark{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:22px;height:22px;border:1.5px solid #ffcc00;border-radius:50%;pointer-events:none;z-index:4}
+.burst-flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .08s;z-index:90}
+.burst-top{position:fixed;top:0;left:0;right:0;height:52px;z-index:85;display:flex;justify-content:space-between;align-items:center;padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 4px max(14px,env(safe-area-inset-left));background:#000}
+.burst-zoom{display:flex;justify-content:center;gap:8px;margin-bottom:8px}
+.bz-btn{width:36px;height:36px;border-radius:50%;padding:0;font-size:11px;font-weight:800;background:rgba(28,28,30,.9);border:1.5px solid rgba(255,255,255,.3);color:#fff}
+.bz-btn.active{color:#ffcc00;border-color:#ffcc00;transform:scale(1.08)}
+.burst-bot{position:fixed;bottom:0;left:0;right:0;height:145px;z-index:85;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#000}
+.burst-controls{width:100%;display:flex;justify-content:space-around;align-items:center}
 
-  /* Live Preview Watermark Box */
-  .wm-box { background: rgba(0,0,0,0.75); border: 1px solid #333; border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #e5e5ea; line-height: 1.4; }
+/* Panel Cài đặt & Phân quyền */
+.panel{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:150;display:none;align-items:flex-end;justify-content:center}
+.panel.open{display:flex}
+.sheet{width:100%;max-width:500px;background:#1c1c1e;border-top-left-radius:20px;border-top-right-radius:20px;padding:16px 14px max(24px,env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.15);max-height:85dvh;display:flex;flex-direction:column;gap:10px}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px;border-bottom:1px solid #333}
+.tab{background:#2c2c2e;color:#aaa;padding:7px 9px;font-size:11px;border-radius:8px;white-space:nowrap}
+.tab.active{background:#007aff;color:#fff}
+.pane{display:none;flex-direction:column;gap:10px;overflow-y:auto;padding:4px 0}
+.pane.active{display:flex}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #333;font-size:14px}
+textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:10px;border-radius:10px;font-size:14px}
 
-  /* Review Bar (Khay ảnh chờ lưu) */
-  .review-bar { position: fixed; left: 10px; right: 10px; bottom: 148px; background: rgba(28,28,30,0.96); border: 1px solid var(--border); border-radius: 14px; padding: 10px; z-index: 55; display: none; flex-direction: column; gap: 8px; box-shadow: 0 -4px 20px rgba(0,0,0,0.6); }
-  .review-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
-  .rev-item { position: relative; flex: 0 0 64px; height: 64px; border-radius: 8px; overflow: hidden; border: 1px solid #555; }
-  .rev-item img { width: 100%; height: 100%; object-fit: cover; }
-  .rev-del { position: absolute; top: 2px; right: 2px; background: rgba(255,59,48,0.9); color: #fff; border-radius: 50%; width: 20px; height: 20px; padding: 0; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+@media (orientation: landscape) {
+  .burst-stage{top:44px;bottom:6px;left:max(10px,env(safe-area-inset-left));right:122px}
+  .burst-top{right:122px;height:44px;padding-top:4px}
+  .burst-bot{top:0;bottom:0;left:auto;right:0;width:122px;height:auto;padding:8px max(10px,env(safe-area-inset-right)) 8px 6px;border-left:1px solid rgba(255,255,255,.15);justify-content:space-between}
+  .burst-zoom{flex-direction:column;gap:4px;margin-bottom:0}
+  .bz-btn{width:30px;height:30px;font-size:10px}
+  .burst-controls{flex-direction:column-reverse;gap:6px;flex:1;justify-content:center}
+  .burst-controls .shutter{width:60px;height:60px}
+  .burst-controls .shutter-in{width:48px;height:48px}
+  .top-hud{right:112px;left:max(14px,env(safe-area-inset-left));top:10px}
+  .review-bar{right:112px;left:max(14px,env(safe-area-inset-left));bottom:12px}
+  .bottom-hud{top:0;bottom:0;left:auto;right:0;width:102px;padding:10px max(10px,env(safe-area-inset-right)) 10px 6px;background:rgba(0,0,0,.88);border-left:1px solid rgba(255,255,255,.1);flex-direction:column;justify-content:space-between;align-items:center;gap:4px}
+  .quick-links{flex-direction:column;gap:4px;width:100%}
+  .link-chip{padding:5px 3px;font-size:10px;text-align:center}
+  .cam-controls{flex-direction:column-reverse;gap:8px;padding:0}
+  .shutter{width:58px;height:58px}
+}
+.bottom-hud{position:fixed;bottom:0;left:0;right:0;z-index:35;background:linear-gradient(to top,rgba(0,0,0,.95) 75%,transparent);padding:10px 14px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.quick-links{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.link-chip{background:rgba(44,44,46,.88);border:1px solid rgba(255,255,255,.15);padding:6px 10px;border-radius:18px;font-size:11px;color:#fff}
+.cam-controls{display:flex;justify-content:space-between;align-items:center;padding:0 12px}
+.shutter{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:transparent;padding:4px;display:flex;align-items:center;justify-content:center}
+.shutter-in{width:100%;height:100%;border-radius:50%;background:#ff9f0a;display:flex;align-items:center;justify-content:center;font-size:24px}
+.thb-box{width:50px;height:50px;border-radius:12px;background:#2c2c2e;border:1.5px solid rgba(255,255,255,.25);overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer}
+.thb-box img{width:100%;height:100%;object-fit:cover}
+.thb-box .badge{position:absolute;top:-2px;right:-2px;background:#34c759;color:#000;font-size:10px;font-weight:800;padding:1px 5px;border-radius:10px}
 
-  /* Bottom HUD */
-  .bottom-hud { position: fixed; bottom: 0; left: 0; right: 0; z-index: 50; background: rgba(18,18,20,0.95); border-top: 1px solid var(--border); padding: 10px 12px max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
-  .action-grid { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; align-items: center; }
-
-  /* Burst Camera Fullscreen Overlay */
-  .burst-overlay { position: fixed; inset: 0; background: #000; z-index: 200; display: none; flex-direction: column; justify-content: space-between; }
-  .burst-top { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 210; display: flex; justify-content: space-between; align-items: center; }
-  .burst-stage { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
-  .burst-frame { position: relative; overflow: hidden; border-radius: 12px; background: #111; }
-  #bVid { width: 100%; height: 100%; object-fit: cover; transition: transform 0.2s; }
-  .b-wm-preview { position: absolute; bottom: 10px; left: 10px; right: 10px; background: rgba(0,0,0,0.55); color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 11px; pointer-events: none; }
-  .b-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.08s; }
-  .burst-bot { padding: 14px 20px max(18px, env(safe-area-inset-bottom)); background: rgba(0,0,0,0.85); display: flex; flex-direction: column; gap: 12px; align-items: center; z-index: 210; }
-  .zoom-bar { display: flex; gap: 8px; background: rgba(44,44,46,0.8); padding: 4px; border-radius: 20px; }
-  .bz-btn { background: transparent; padding: 5px 12px; border-radius: 16px; font-size: 12px; color: #ccc; }
-  .bz-btn.active { background: var(--orange); color: #000; }
-  .shutter-row { display: flex; width: 100%; justify-content: space-around; align-items: center; }
-  .shutter-btn { width: 72px; height: 72px; border-radius: 50%; background: #fff; border: 5px solid #8e8e93; padding: 0; }
-  .shutter-btn:active { transform: scale(0.92); background: #ddd; }
-
-  /* Drawer Folder Manager */
-  .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 300; display: none; }
-  .drawer { position: fixed; top: 0; bottom: 0; left: 0; width: 85%; max-width: 340px; background: var(--card); border-right: 1px solid var(--border); z-index: 301; transform: translateX(-100%); transition: transform 0.25s ease; display: flex; flex-direction: column; padding: max(16px, env(safe-area-inset-top)) 14px 16px; gap: 12px; }
-  .drawer.open { transform: translateX(0); }
-  .folder-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-  .folder-item { background: #2c2c2e; padding: 10px 12px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+/* Panel Cài đặt & Phân quyền (#pan) */
+.pan-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:150;display:none;align-items:flex-end;justify-content:center}
+.pan-overlay.open{display:flex}
+.pan-sheet{width:100%;max-width:500px;background:#1c1c1e;border-top-left-radius:22px;border-top-right-radius:22px;padding:16px 16px max(24px,env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.15);max-height:85dvh;display:flex;flex-direction:column;gap:12px}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px;border-bottom:1px solid #333}
+.tab{background:#2c2c2e;color:#aaa;padding:7px 10px;font-size:12px;border-radius:8px;white-space:nowrap}
+.tab.active{background:#007aff;color:#fff}
+.pane{display:none;flex-direction:column;gap:10px;overflow-y:auto;padding:4px 0}
+.pane.active{display:flex}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #333;font-size:14px}
+textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:10px;border-radius:10px;font-size:14px;resize:none}
 </style>
 </head>
 <body>
+
+<div id="msg"></div>
 
 <!-- 1. MÀN HÌNH ĐĂNG NHẬP -->
 <div id="loginOverlay" class="login-overlay">
   <div class="login-box">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <strong id="lblLoginTitle" style="font-size:26px;font-weight:900;color:#ff4500">Camera Nghiệm Thu</strong>
-      <button type="button" class="mini-btn gray" onclick="toggleLang()">🌐 VI / EN</button>
+      <strong id="lblLoginTitle" style="font-size:30px;font-weight:900;color:#ff4500;letter-spacing:-0.5px;text-shadow:0 1px 1px rgba(0,0,0,0.5)">Note Group</strong>
+      <button type="button" class="mini-btn" style="background:#2c2c2e;border:1px solid #48484a" onclick="toggleLang()">🌐 VI / EN</button>
     </div>
     <input type="text" id="inpUser" placeholder="Tên đăng nhập / Username" autocomplete="username">
     <div style="position:relative;display:flex;align-items:center">
       <input type="password" id="inpPass" placeholder="Mật khẩu / Password" autocomplete="current-password" style="padding-right:42px" onkeydown="if(event.key==='Enter')doLogin()">
-      <button type="button" onclick="togglePass()" style="position:absolute;right:6px;background:transparent;padding:6px;color:#aaa">👁️</button>
+      <button type="button" id="btnTogglePass" onclick="togglePass()" style="position:absolute;right:6px;background:transparent;padding:6px;color:#aaa;display:flex;align-items:center;justify-content:center">👁️</button>
     </div>
     <button type="button" id="btnLoginSubmit" class="blue" style="padding:12px;font-size:15px" onclick="doLogin()">Đăng nhập</button>
-    <div id="loginStatus" style="font-size:12px;color:var(--red);text-align:center;min-height:16px"></div>
+    <div id="loginStatus" style="font-size:12px;color:#ff3b30;text-align:center;min-height:16px"></div>
   </div>
 </div>
 
-<!-- 2. THANH TRẠNG THÁI TRÊN CÙNG -->
+<!-- 2. KHUNG XEM TRƯỚC ẢNH CHÍNH -->
+<div class="cam-stage" onclick="if(isReviewHidden)toggleFullPreview()">
+  <div class="box">
+    <img id="pImg" alt="Ảnh xem trước">
+    <div class="grid"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+    <div id="wmBox" class="wm pos-br" style="display:none"></div>
+  </div>
+</div>
+
+<!-- 3. THANH CHỌN THƯ MỤC 3 CẤP TRÊN CÙNG -->
 <div class="top-hud">
-  <div class="folder-pill" onclick="toggleDrawer(true)">
-    <span>📁</span>
-    <span id="lblFolderName">Chưa chọn thư mục</span>
+  <div class="pill-bar">
+    <div class="folder-pill" onclick="toggleDrawer()">
+      <span>📁</span>
+      <span id="lbl">Chạm chọn Folder ▾</span>
+    </div>
+    <button type="button" id="bRat" class="mini-btn" onclick="fRat()">4:3</button>
+    <button type="button" class="mini-btn" onclick="fStp()">Stamp<span id="dStp" class="dot off"></span></button>
+    <button type="button" class="mini-btn blue" onclick="tPan()">⚙️</button>
   </div>
-  <div style="display:flex;gap:6px">
-    <button type="button" class="mini-btn gray" onclick="syncOfflineQueue()" title="Đồng bộ lại">🔄</button>
-    <button type="button" class="mini-btn gray" onclick="clearStuckQueue()" title="Xóa hàng đợi kẹt">🗑️</button>
-    <button type="button" class="mini-btn red" onclick="doLogout()">Thoát</button>
-  </div>
-</div>
 
-<div id="toastMsg" class="status-toast"></div>
-
-<!-- 3. GIAO DIỆN ĐIỀU KHIỂN CHÍNH -->
-<div class="cam-stage">
-  <div class="control-card">
-    <div class="row">
-      <span><span id="dStp" class="dot"></span>Đóng dấu ảnh (Stamp)</span>
-      <input type="checkbox" id="cS" style="width:20px;height:20px" onchange="toggleStamp()">
+  <div id="folderDrawer" class="folder-drawer">
+    <select id="selLv1" onchange="pickLv1()"><option value="">1. Chọn Khách Hàng...</option></select>
+    <select id="selLv2" style="display:none" onchange="pickLv2()"><option value="">2. Chọn Lên QC / Hạ QC...</option></select>
+    <div id="rowLv3" class="row-bar" style="display:none">
+      <input type="text" id="txtFilter" placeholder="Lọc điểm..." style="max-width:95px" oninput="filterLv3()">
+      <select id="selLv3" onchange="pickLv3()"><option value="">3. Chọn Điểm Chụp...</option></select>
     </div>
-    <div class="row">
-      <span><span id="dGps" class="dot" style="background:var(--green)"></span>Tự động định vị GPS</span>
-      <input type="checkbox" id="cG" checked style="width:20px;height:20px" onchange="toggleGPS()">
+    <div class="row-bar">
+      <input type="text" id="txt" placeholder="Hoặc nhập tên tạo Folder mới...">
+      <button type="button" id="btnCreateFolder" class="green" onclick="mkFolder()">+ Tạo</button>
     </div>
-    <div class="row">
-    <div class="row">
-      <span>Khung hình 16:9 (Tắt = Gốc 4:3)</span>
-      <input type="checkbox" id="cR" style="width:20px;height:20px" onchange="c.r=this.checked;resizeBurstFrame()">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="display:flex;align-items:center;gap:6px">
+        <button type="button" class="mini-btn" onclick="stepStaged(-1)">◀</button>
+        <span id="lblPhotoIndex" style="font-size:11px;color:#8e8e93">1 / 1</span>
+        <button type="button" class="mini-btn" onclick="stepStaged(1)">▶</button>
+      </div>
+      <button type="button" id="btnCollapseDrawer" class="mini-btn" onclick="toggleDrawer(false)">Thu gọn ▲</button>
     </div>
-    <div class="row">
-      <span>Lưu thêm bản sao về iPhone</span>
-      <input type="checkbox" id="cSaveLocal" style="width:20px;height:20px">
-    </div>
-
-    <!-- Khu vực GPS & Địa chỉ -->
-    <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub);margin-top:4px">
-      <span id="gpsTxt">Tọa độ: Đang dò GPS...</span>
-      <button type="button" class="mini-btn gray" onclick="toggleGPS(true)">📍 Làm mới GPS</button>
-    </div>
-
-    <select id="selAddr" onchange="if(this.value) document.getElementById('inpAddr').value=this.value; drawWM();">
-      <option value="">-- Chọn tên tòa nhà hoặc địa chỉ lân cận --</option>
-    </select>
-    <input type="text" id="inpAddr" placeholder="Địa chỉ công trình (tự điền hoặc nhập tay)..." oninput="drawWM()">
-    <input type="text" id="inpNote" placeholder="Ghi chú hạng mục nghiệm thu..." oninput="drawWM()">
-
-    <!-- Khung xem trước Watermark -->
-    <div id="wmBox" class="wm-box" style="display:none"></div>
   </div>
 </div>
 
-<!-- Input ẩn cho chụp đơn & chọn thư viện -->
-<input type="file" id="ncam" accept="image/*" capture="environment" style="display:none" onchange="onFiles(this)">
-<input type="file" id="ngal" accept="image/*" multiple style="display:none" onchange="onFiles(this)">
-
-<!-- 4. KHAY DUYỆT ẢNH CHỜ TẢI LÊN -->
+<!-- 4. KHAY DUYỆT ẢNH & LƯU DRIVE -->
 <div id="reviewBar" class="review-bar">
-  <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#ccc">
-    <span>Ảnh chờ tải lên Drive</span>
-    <button type="button" id="btnToggleReview" class="mini-btn gray" onclick="toggleFullPreview()">Ẩn xuống ▾</button>
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <span id="lblReviewHint" style="font-size:12px;color:#ccc" onclick="toggleFullPreview()">Chạm ảnh để xem full</span>
+    <button type="button" id="btnToggleReview" class="mini-btn" onclick="toggleFullPreview()">Ẩn xuống ▾</button>
   </div>
   <div id="reviewStrip" class="review-strip"></div>
   <div style="display:flex;gap:6px">
-    <button type="button" id="btnCaptureMore" class="orange" style="flex:1;font-size:12px" onclick="openBurstCam()">⚡ Chụp liên tục</button>
+    <button type="button" id="btnCaptureMore" class="orange" style="flex:1;font-size:12px" onclick="openBurstCam()">⚡ Chụp thêm</button>
     <button type="button" id="btnConfirmUpload" class="green" style="flex:2;font-size:13px" onclick="confirmUploadAll()">Lưu Drive (0)</button>
   </div>
 </div>
 
-<!-- 5. THANH NÚT BẤM DƯỚI CÙNG -->
+<!-- 5. THANH ĐIỀU KHIỂN DƯỚI CÙNG -->
 <div class="bottom-hud">
-  <div class="action-grid">
-    <button type="button" class="gray" onclick="pickGal()">🖼️ Thư viện</button>
-    <button type="button" class="orange" style="padding:14px 10px;font-size:15px" onclick="openBurstCam()">⚡ Chụp liên tục</button>
-    <button type="button" class="blue" onclick="snap()">📷 Chụp đơn</button>
+  <div class="quick-links">
+    <button type="button" class="link-chip" onclick="pickGal()">🖼️ Thư viện</button>
+    <button type="button" class="link-chip" onclick="snap()">📷 Chụp đơn</button>
+    <button type="button" class="link-chip" onclick="lDrv()">🔗 Link Drive</button>
+    <button type="button" class="link-chip" onclick="syncOfflineQueue()">🔄 Đồng bộ</button>
+    <button type="button" class="link-chip" onclick="clearStuckQueue()">🗑️ Xóa kẹt</button>
+  </div>
+  <div class="cam-controls">
+    <div id="thb" class="thb-box" onclick="oImg()">📷</div>
+    <button type="button" class="shutter" onclick="openBurstCam()"><div class="shutter-in">⚡</div></button>
+    <button type="button" id="btnReviewArrow" class="mini-btn green" onclick="if(stagedPhotos.length)renderReviewTray();else openBurstCam()">Xem lại ➔</button>
   </div>
 </div>
 
-<!-- 6. GIAO DIỆN CAMERA CHỤP LIÊN TỤC FULLSCREEN -->
+<input type="file" id="ncam" accept="image/*" capture="environment" style="display:none" onchange="onFiles(this)">
+<input type="file" id="ngal" accept="image/*" multiple style="display:none" onchange="onFiles(this)">
+
+<!-- 6. CAMERA CHỤP LIÊN TỤC FULLSCREEN -->
 <div id="burstOverlay" class="burst-overlay">
   <div class="burst-top">
-    <button type="button" class="mini-btn gray" onclick="closeBurstCam()">✕ Đóng</button>
-    <span id="bCounter" style="background:rgba(0,0,0,0.65);padding:6px 12px;border-radius:16px;font-size:13px;font-weight:700">Đã chụp 0 ảnh</span>
-    <button type="button" class="mini-btn gray" onclick="toggleStamp()"><span id="dStpBurst" class="dot"></span>Stamp</button>
+    <button type="button" id="btnDoneReview" class="mini-btn green" onclick="closeBurstCam()">Xem lại</button>
+    <span id="bCounter" style="font-size:13px;font-weight:800;color:#ffcc00">Đã chụp: 0 ảnh</span>
+    <button type="button" class="mini-btn" onclick="fStp()">Stamp<span id="dStpBurst" class="dot off"></span></button>
   </div>
-
   <div id="burstStage" class="burst-stage">
     <div id="burstFrame" class="burst-frame">
       <video id="bVid" autoplay playsinline muted></video>
-      <div id="bWmPreview" class="b-wm-preview" style="display:none"></div>
-      <div id="bFlash" class="b-flash"></div>
+      <div class="burst-grid"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+      <div class="burst-center-mark"></div>
+      <div id="bWmPreview" class="wm pos-br" style="bottom:8px;right:8px;display:none"></div>
     </div>
   </div>
-
+  <div id="bFlash" class="burst-flash"></div>
   <div class="burst-bot">
-    <div id="bZoomBar" class="zoom-bar">
-      <button type="button" class="bz-btn active" onclick="setBurstZoom(1, this)">1x</button>
-      <button type="button" class="bz-btn" onclick="setBurstZoom(1.5, this)">1.5x</button>
-      <button type="button" class="bz-btn" onclick="setBurstZoom(2, this)">2x</button>
+    <div id="bZoomBar" class="burst-zoom">
+      <button type="button" class="bz-btn" onclick="setBurstZoom(0.5,this)">0.5x</button>
+      <button type="button" class="bz-btn active" onclick="setBurstZoom(1,this)">1x</button>
+      <button type="button" class="bz-btn" onclick="setBurstZoom(2,this)">2x</button>
+      <button type="button" class="bz-btn" onclick="setBurstZoom(3,this)">3x</button>
+      <button type="button" class="bz-btn" onclick="setBurstZoom(5,this)">5x</button>
     </div>
-    <div class="shutter-row">
-      <button type="button" class="gray" style="border-radius:50%;width:48px;height:48px;padding:0" onclick="flipBurstCam()">🔄</button>
-      <button type="button" class="shutter-btn" onclick="burstSnap()"></button>
-      <button type="button" class="green" style="border-radius:20px;padding:10px 14px" onclick="closeBurstCam()">Xong ✓</button>
+    <div class="burst-controls">
+      <button type="button" id="btnFlipCam" class="mini-btn" onclick="flipBurstCam()">🔄 Đổi Cam</button>
+      <button type="button" class="shutter" onclick="burstSnap()"><div class="shutter-in" style="background:#fff"></div></button>
+      <button type="button" class="mini-btn green" onclick="closeBurstCam()">Xong ✓</button>
     </div>
   </div>
 </div>
 
-<!-- 7. NGĂN KÉO QUẢN LÝ THƯ MỤC DRIVE -->
-<div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
-<div id="folderDrawer" class="drawer">
-  <div style="display:flex;justify-content:space-between;align-items:center">
-    <strong style="font-size:17px">📁 Thư mục Drive</strong>
-    <button type="button" class="mini-btn gray" onclick="toggleDrawer(false)">✕</button>
+<!-- 7. PANEL CÀI ĐẶT & PHÂN QUYỀN -->
+<div id="pan" class="pan-overlay" onclick="if(event.target===this)tPan()">
+  <div class="pan-sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong id="lblSettingsTitle" style="font-size:16px">Cài đặt & Phân quyền</strong>
+      <div style="display:flex;gap:6px">
+        <button type="button" id="btnCamLink" class="mini-btn orange" onclick="lCam()">📷 Link Chụp</button>
+        <button type="button" id="btnSettingsDone" class="mini-btn blue" onclick="tPan()">Xong</button>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;background:#2c2c2e;padding:8px 12px;border-radius:10px;font-size:13px">
+      <span id="lblCurrentUser">👤 Tài khoản</span>
+      <button type="button" class="mini-btn red" onclick="doLogout()">Đăng xuất</button>
+    </div>
+
+    <div class="tabs">
+      <button type="button" id="tabPos" class="tab active" onclick="tab(0,this)">Vị trí</button>
+      <button type="button" id="tabContent" class="tab" onclick="tab(1,this)">Nội dung</button>
+      <button type="button" id="tabSize" class="tab" onclick="tab(2,this)">Cỡ chữ</button>
+      <button type="button" id="tabAddr" class="tab" onclick="tab(3,this)">Địa chỉ</button>
+      <button type="button" id="tabOpacity" class="tab" onclick="tab(4,this)">Độ mờ</button>
+      <button type="button" id="tabPerm" class="tab" onclick="tab(5,this);loadPerms()">Phân quyền</button>
+    </div>
+
+    <!-- Tab 0: Vị trí -->
+    <div id="p0" class="pane active">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button type="button" id="btnTopLeft" onclick="sPos('pos-tl')">Trên Trái</button>
+        <button type="button" id="btnTopRight" onclick="sPos('pos-tr')">Trên Phải</button>
+        <button type="button" id="btnBotLeft" onclick="sPos('pos-bl')">Dưới Trái</button>
+        <button type="button" id="btnBotRight" class="blue" onclick="sPos('pos-br')">Dưới Phải</button>
+      </div>
+    </div>
+
+    <!-- Tab 1: Nội dung -->
+    <div id="p1" class="pane">
+      <div class="row"><span id="lblDateTime">Ngày & Giờ</span><input type="checkbox" id="cD" checked onchange="drawWM()"></div>
+      <div class="row"><span id="lblGpsCoord">Tọa độ GPS</span><input type="checkbox" id="cG" checked onchange="toggleGPS()"></div>
+      <div class="row"><span id="lblAddrBuilding">Địa chỉ</span><input type="checkbox" id="cA" checked onchange="drawWM()"></div>
+      <div class="row"><span id="lblAutoSaveSafari">Tự tải file về Safari</span><input type="checkbox" id="cSaveLocal"></div>
+    </div>
+
+    <!-- Tab 2: Cỡ chữ & Màu chữ -->
+    <div id="p2" class="pane">
+      <div style="font-size:13px"><span id="lblFontSize">Cỡ chữ</span>: <strong id="vS">14</strong> px</div>
+      <input type="range" id="rS" min="10" max="28" value="14" oninput="drawWM()">
+      <select id="sC" onchange="drawWM()">
+        <option id="optWhite" value="#ffffff">Chữ Trắng</option>
+        <option id="optYellow" value="#ffcc00">Chữ Vàng</option>
+        <option id="optCyan" value="#00ffff">Chữ Xanh Ngọc</option>
+      </select>
+    </div>
+
+    <!-- Tab 3: Địa chỉ & GPS -->
+    <div id="p3" class="pane">
+      <div style="display:flex;gap:6px">
+        <button type="button" id="btnAutoGPS" class="blue" style="flex:1" onclick="isManualMode=false;autoAddressGPS(false)">1. Vị trí GPS</button>
+        <button type="button" id="btnManualAdd" style="flex:1" onclick="isManualMode=true;document.getElementById('tN').focus()">2. Add thủ công</button>
+      </div>
+      <select id="nearbyList" onchange="pickNearbyAddr()">
+        <option value="">-- Chọn tên tòa nhà hoặc địa chỉ lân cận --</option>
+      </select>
+      <textarea id="tN" rows="3" placeholder="Địa chỉ / Ghi chú hiển thị trên ảnh..." oninput="drawWM()"></textarea>
+    </div>
+
+    <!-- Tab 4: Độ mờ -->
+    <div id="p4" class="pane">
+      <div style="font-size:13px"><span id="lblOpacity">Độ mờ</span>: <strong id="vO">100</strong>%</div>
+      <input type="range" id="rO" min="30" max="100" value="100" oninput="drawWM()">
+    </div>
+
+    <!-- Tab 5: Phân quyền -->
+    <div id="p5" class="pane">
+      <div id="permFolderTitle" style="font-size:12px;color:#ffcc00;font-weight:700">Chưa chọn Folder để phân quyền</div>
+      <div style="display:flex;gap:6px">
+        <input type="email" id="inpPermEmail" placeholder="Nhập Email cần cấp quyền...">
+        <select id="selPermRole" style="max-width:95px">
+          <option id="optRoleEditor" value="editor">Thợ</option>
+          <option id="optRoleViewer" value="viewer">Xem</option>
+        </select>
+      </div>
+      <button type="button" id="btnGrantPerm" class="green" onclick="addPermEmail()">+ Cấp quyền Email này</button>
+      <div id="permList" style="display:flex;flex-direction:column;gap:6px;margin-top:4px"></div>
+    </div>
   </div>
-  <div style="display:flex;gap:6px">
-    <input type="text" id="newFolderName" placeholder="Tên thư mục mới...">
-    <button type="button" class="green" style="white-space:nowrap" onclick="createNewFolder()">+ Tạo</button>
-  </div>
-  <div style="display:flex;gap:6px">
-    <button type="button" class="mini-btn gray" style="flex:1" onclick="loadLv1()">🏠 Thư mục gốc</button>
-    <button type="button" class="mini-btn blue" style="flex:1" onclick="selectCurrentFolder()">✓ Chọn thư mục này</button>
-  </div>
-  <div id="currentBrowseTitle" style="font-size:12px;color:var(--sub)">Đang ở: Gốc</div>
-  <div id="folderList" class="folder-list"></div>
 </div>
 
 <script>
-// =========================================================================
-// CẤU HÌNH API GOOGLE APPS SCRIPT CỦA BẠN
-// =========================================================================
-const API = "https://script.google.com/macros/s/AKfycbx4iIjeCWNeguaCPmdSli3a__9fKDf1iiGdvM3WiOdLktVZEtAlvjL34Q997x3raT8E/exec";
-
-var c = { id: "", name: "", url: "", s: false, r: false, img: "" };
-var currentBrowseId = "";
-var currentBrowseName = "Thư mục gốc";
-var currentBrowseUrl = "";
-var stagedPhotos = [];
-var totalSaved = 0;
-var isUploading = false;
-var isSnapping = false;
-var burstStream = null;
-var burstFront = false;
-var burstZoom = 1;
-
-var gpsWatchId = null;
-var currentCoords = { lat: null, lon: null };
-
-function m(txt) {
-  var el = document.getElementById("toastMsg");
-  if (!el) return;
-  if (!txt) { el.style.display = "none"; return; }
-  el.innerText = txt;
-  el.style.display = "block";
-}
-
-function t(k) {
-  var dict = {
-    alertSelectFirst: "Vui lòng chọn thư mục Drive trước khi chụp!",
-    openingFolder: "⏳ Đang mở thư mục...",
-    captured: "Đã chụp",
+const dict = {
+  vi: {
+    appTitle: "Note Group",
+    captured: "Đã chụp:",
     photos: "ảnh",
-    btnSaveDrive: "Lưu Drive"
-  };
-  return dict[k] || k;
+    doneReview: "Xem lại",
+    flipCam: "🔄 Đổi Cam",
+    review: "Xem lại ➔",
+    selectFolderWarn: "Chạm chọn Folder ▾",
+    selClient: "1. Chọn Khách Hàng...",
+    selType: "2. Chọn Lên QC / Hạ QC...",
+    selPoint: "3. Chọn Điểm Chụp...",
+    btnCreate: "+ Tạo",
+    btnCollapse: "Thu gọn ▲",
+    btnCaptureMore: "⚡ Chụp thêm",
+    btnSaveDrive: "Lưu Drive",
+    settingsTitle: "Cài đặt & Phân quyền",
+    camLink: "📷 Link Chụp",
+    btnDone: "Xong",
+    tabPos: "Vị trí",
+    tabContent: "Nội dung",
+    tabSize: "Cỡ chữ",
+    tabAddr: "Địa chỉ",
+    tabOpacity: "Độ mờ",
+    tabPerm: "Phân quyền",
+    topLeft: "Trên Trái",
+    topRight: "Trên Phải",
+    botLeft: "Dưới Trái",
+    botRight: "Dưới Phải",
+    dateTime: "Ngày & Giờ",
+    gpsCoord: "Tọa độ GPS",
+    addrBuilding: "Địa chỉ",
+    autoSaveSafari: "Tự tải file về Safari",
+    whiteText: "Chữ Trắng",
+    yellowText: "Chữ Vàng",
+    cyanText: "Chữ Xanh Ngọc",
+    getGps: "1. Vị trí GPS",
+    manualAdd: "2. Add thủ công",
+    selectNearby: "-- Chọn tên tòa nhà hoặc địa chỉ lân cận --",
+    noFolderPerm: "Chưa chọn Folder để phân quyền",
+    roleEditor: "Thợ",
+    roleViewer: "Xem",
+    grantBtn: "+ Cấp quyền Email này",
+    alertSelectFirst: "Chọn thư mục trước!",
+    promptCamLink: "Gửi LINK MỞ THẲNG CAMERA này cho thợ đi chụp:",
+    promptDrvLink: "Gửi LINK GOOGLE DRIVE này cho khách hàng nghiệm thu:",
+    errConnect: "Lỗi kết nối",
+    errInvalidEmail: "Vui lòng nhập địa chỉ Email hợp lệ",
+    errLogin: "Sai Tên đăng nhập hoặc Mật khẩu",
+    checkingAcc: "Đang kiểm tra tài khoản...",
+    grantingPerm: "Đang cấp quyền cho",
+    grantSuccess: "Đã cấp quyền thành công cho",
+    revokingPerm: "Đang xóa quyền...",
+    openingFolder: "Đang mở thư mục...",
+    placeholderNewFolder: "Hoặc nhập tên tạo Folder mới..."
+  },
+  en: {
+    appTitle: "Note Group",
+    captured: "Captured:",
+    photos: "photos",
+    doneReview: "Review",
+    flipCam: "🔄 Flip Cam",
+    review: "Review ➔",
+    selectFolderWarn: "Tap to select Folder ▾",
+    selClient: "1. Select Client...",
+    selType: "2. Select Install / Removal...",
+    selPoint: "3. Select Shooting Point...",
+    btnCreate: "+ Create",
+    btnCollapse: "Collapse ▲",
+    btnCaptureMore: "⚡ Capture More",
+    btnSaveDrive: "Save to Drive",
+    settingsTitle: "Settings & Permissions",
+    camLink: "📷 Camera Link",
+    btnDone: "Done",
+    tabPos: "Position",
+    tabContent: "Content",
+    tabSize: "Font Size",
+    tabAddr: "Address",
+    tabOpacity: "Opacity",
+    tabPerm: "Permissions",
+    topLeft: "Top Left",
+    topRight: "Top Right",
+    botLeft: "Bottom Left",
+    botRight: "Bottom Right",
+    dateTime: "Date & Time",
+    gpsCoord: "GPS Coordinates",
+    addrBuilding: "Address / Building Name",
+    autoSaveSafari: "Auto-download to Safari",
+    whiteText: "White Text",
+    yellowText: "Yellow Text",
+    cyanText: "Cyan Text",
+    getGps: "1. Get GPS Location",
+    manualAdd: "2. Manual Input",
+    selectNearby: "-- Select building name or nearby address --",
+    noFolderPerm: "No folder selected for permissions",
+    roleEditor: "Photographer",
+    roleViewer: "View",
+    grantBtn: "Grant Access to This Email",
+    alertSelectFirst: "Please select a folder first!",
+    promptCamLink: "Send this DIRECT CAMERA LINK to the photographer:",
+    promptDrvLink: "Send this GOOGLE DRIVE LINK to the client for inspection:",
+    errConnect: "Connection error",
+    errInvalidEmail: "Please enter a valid email address",
+    errLogin: "Invalid username or password",
+    checkingAcc: "Checking account...",
+    grantingPerm: "Granting permission to",
+    grantSuccess: "Permission successfully granted to",
+    revokingPerm: "Removing access...",
+    openingFolder: "Opening folder...",
+    placeholderNewFolder: "Or enter name to create new Folder..."
+  }
+};
+
+var curLang = (new URLSearchParams(location.search).get("lang") === "en") ? "en" : "vi";
+function t(k) { return (dict[curLang] && dict[curLang][k]) || dict.vi[k] || k; }
+function toggleLang() { curLang = (curLang === "vi") ? "en" : "vi"; applyLang(); }
+
+function applyLang() {
+  document.title = t("appTitle");
+  var setTxt = function(id, val) { var el = document.getElementById(id); if (el) el.innerText = val; };
+  setTxt("lblLoginTitle", t("appTitle"));
+  setTxt("btnLoginSubmit", curLang === "vi" ? "Đăng nhập" : "Login");
+  if (document.getElementById("inpUser")) document.getElementById("inpUser").placeholder = curLang === "vi" ? "Tên đăng nhập" : "Username";
+  if (document.getElementById("inpPass")) document.getElementById("inpPass").placeholder = curLang === "vi" ? "Mật khẩu" : "Password";
+  setTxt("bCounter", t("captured") + " " + stagedPhotos.length + " " + t("photos"));
+  setTxt("btnDoneReview", t("doneReview"));
+  setTxt("btnFlipCam", t("flipCam"));
+  setTxt("btnReviewArrow", t("review"));
+  if (!c.id) setTxt("lbl", t("selectFolderWarn"));
+  var s1 = document.getElementById("selLv1"), s2 = document.getElementById("selLv2"), s3 = document.getElementById("selLv3"), nb = document.getElementById("nearbyList");
+  if (s1 && s1.options && s1.options[0]) s1.options[0].text = t("selClient");
+  if (s2 && s2.options && s2.options[0]) s2.options[0].text = t("selType");
+  if (s3 && s3.options && s3.options[0]) s3.options[0].text = t("selPoint");
+  if (nb && nb.options && nb.options[0]) nb.options[0].text = t("selectNearby");
+  setTxt("btnCreateFolder", t("btnCreate"));
+  if (document.getElementById("txt")) document.getElementById("txt").placeholder = t("placeholderNewFolder");
+  setTxt("btnCollapseDrawer", t("btnCollapse"));
+  setTxt("btnCaptureMore", t("btnCaptureMore"));
+  setTxt("btnConfirmUpload", t("btnSaveDrive") + " (" + stagedPhotos.length + ")");
+  setTxt("lblSettingsTitle", t("settingsTitle"));
+  setTxt("btnCamLink", t("camLink"));
+  setTxt("btnSettingsDone", t("btnDone"));
+  setTxt("tabPos", t("tabPos"));
+  setTxt("tabContent", t("tabContent"));
+  setTxt("tabSize", t("tabSize"));
+  setTxt("tabAddr", t("tabAddr"));
+  setTxt("tabOpacity", t("tabOpacity"));
+  setTxt("tabPerm", t("tabPerm"));
+  setTxt("btnTopLeft", t("topLeft"));
+  setTxt("btnTopRight", t("topRight"));
+  setTxt("btnBotLeft", t("botLeft"));
+  setTxt("btnBotRight", t("botRight"));
+  setTxt("lblDateTime", t("dateTime"));
+  setTxt("lblGpsCoord", t("gpsCoord"));
+  setTxt("lblAddrBuilding", t("addrBuilding"));
+  setTxt("lblAutoSaveSafari", t("autoSaveSafari"));
+  setTxt("lblFontSize", t("tabSize"));
+  setTxt("optWhite", t("whiteText"));
+  setTxt("optYellow", t("yellowText"));
+  setTxt("optCyan", t("cyanText"));
+  setTxt("btnAutoGPS", t("getGps"));
+  setTxt("btnManualAdd", t("manualAdd"));
+  setTxt("lblOpacity", t("tabOpacity"));
+  if (!c.id) setTxt("permFolderTitle", t("noFolderPerm"));
+  setTxt("optRoleEditor", t("roleEditor"));
+  setTxt("optRoleViewer", t("roleViewer"));
+  setTxt("btnGrantPerm", t("grantBtn"));
 }
 
-// =========================================================================
-// 1. ĐĂNG NHẬP & BẢO MẬT
-// =========================================================================
-function togglePass() {
-  var p = document.getElementById("inpPass");
-  p.type = p.type === "password" ? "text" : "password";
-}
+var API = "https://script.google.com/macros/s/AKfycbx4iIjeCWNeguaCPmdSli3a__9fKDf1iiGdvM3WiOdLktVZEtAlvjL34Q997x3raT8E/exec";
+var c = { id: "", nm: "", url: "", curParent: "", lv3List: [], img: "", r: false, s: false, p: "pos-br", g: "GPS: Đang định vị..." };
+var isManualMode = false, lastLat = 0, lastLon = 0, gpsWatchId = null, bestAccuracy = 9999;
+var stagedPhotos = [], isUploading = false, totalSaved = 0, isSnapping = false;
+var burstStream = null, burstFront = false, burstZoom = 1, ultraWideId = null;
 
-function toggleLang() {
-  alert("Giao diện đang sử dụng Tiếng Việt chuẩn.");
-}
+function m(t) { var b = document.getElementById("msg"); if (!t) { b.style.display = "none"; return; } b.innerText = t; b.style.display = "block"; }
+function toggleDrawer(forceState) { var d = document.getElementById("folderDrawer"); if (typeof forceState === "boolean") d.classList.toggle("collapsed", !forceState); else d.classList.toggle("collapsed"); }
+
+// =========================================================================
+// 1. ĐĂNG NHẬP QUA USER.JSON TRÊN GITHUB
+// =========================================================================
+function togglePass() { var p = document.getElementById("inpPass"); p.type = (p.type === "password") ? "text" : "password"; }
 
 function checkAuth() {
-  var savedUser = localStorage.getItem("cam_user");
-  if (savedUser) {
-    document.getElementById("loginOverlay").style.display = "none";
-  }
+  try {
+    var saved = localStorage.getItem("nt_auth_user");
+    if (saved) {
+      var u = JSON.parse(saved);
+      document.getElementById("loginOverlay").style.display = "none";
+      if (document.getElementById("lblCurrentUser")) {
+        document.getElementById("lblCurrentUser").innerText = "👤 " + (u.name || u.username || "User");
+      }
+    }
+  } catch (e) {}
 }
 
 async function doLogin() {
   var u = document.getElementById("inpUser").value.trim();
   var p = document.getElementById("inpPass").value.trim();
   var st = document.getElementById("loginStatus");
-  if (!u || !p) { st.innerText = "Vui lòng nhập tài khoản và mật khẩu"; return; }
-  st.innerText = "⏳ Đang kiểm tra...";
-
+  if (!u || !p) { st.innerText = t("errLogin"); return; }
+  st.innerText = t("checkingAcc");
   try {
-    // Thêm ?t=Date.now() để tránh Safari lưu cache cũ khi bạn vừa đổi mật khẩu
     var res = await fetch("./user.json?t=" + Date.now());
-    if (!res.ok) throw new Error("Không tìm thấy file user.json trên GitHub");
+    if (!res.ok) throw new Error("Không tìm thấy user.json");
     var data = await res.json();
-
-    var matchedUser = null;
-
-    // Trường hợp 1: user.json là mảng [{ username: "...", password: "..." }] hoặc [{ user: "...", pass: "..." }]
+    var matched = null;
     if (Array.isArray(data)) {
-      matchedUser = data.find(function(item) {
-        var dbUser = item.username || item.user || "";
-        var dbPass = item.password || item.pass || "";
-        return String(dbUser) === u && String(dbPass) === p;
+      matched = data.find(function(item) {
+        return String(item.username || item.user || "") === u && String(item.password || item.pass || "") === p;
       });
-    } 
-    // Trường hợp 2: user.json là object { "admin": "123456" }
-    else if (data && typeof data === "object") {
-      if (data[u] !== undefined && String(data[u]) === p) {
-        matchedUser = { username: u, name: u };
-      } else if (Array.isArray(data.users)) {
-        matchedUser = data.users.find(function(item) {
-          var dbUser = item.username || item.user || "";
-          var dbPass = item.password || item.pass || "";
-          return String(dbUser) === u && String(dbPass) === p;
+    } else if (data && typeof data === "object") {
+      if (data[u] !== undefined && String(data[u]) === p) matched = { username: u, name: u };
+      else if (Array.isArray(data.users)) {
+        matched = data.users.find(function(item) {
+          return String(item.username || item.user || "") === u && String(item.password || item.pass || "") === p;
         });
       }
     }
-
-    if (matchedUser) {
-      localStorage.setItem("cam_user", JSON.stringify(matchedUser));
+    if (matched) {
+      localStorage.setItem("nt_auth_user", JSON.stringify(matched));
       document.getElementById("loginOverlay").style.display = "none";
       st.innerText = "";
+      checkAuth();
     } else {
-      st.innerText = "Sai tên đăng nhập hoặc mật khẩu!";
+      st.innerText = t("errLogin");
     }
-  } catch (e) {
-    st.innerText = "Lỗi đọc user.json: " + (e.message || e);
+  } catch (err) {
+    st.innerText = t("errConnect") + ": " + (err.message || "");
   }
 }
-
 
 function doLogout() {
-  if (confirm("Bạn muốn đăng xuất?")) {
-    localStorage.removeItem("cam_user");
-    location.reload();
-  }
+  localStorage.removeItem("nt_auth_user");
+  location.reload();
 }
 
 // =========================================================================
-// 2. ĐỊNH VỊ GPS TỰ ĐỘNG & LẤY ĐỊA CHỈ TÒA NHÀ
+// 2. WATERMARK & CÀI ĐẶT
 // =========================================================================
-function toggleGPS(forceOn) {
-  var chk = document.getElementById("cG");
-  var dot = document.getElementById("dGps");
-  if (typeof forceOn === "boolean" && chk) chk.checked = forceOn;
-  var enabled = chk ? chk.checked : true;
-
-  if (dot) dot.style.background = enabled ? "var(--green)" : "var(--red)";
-
-  if (!enabled) {
-    if (gpsWatchId !== null) {
-      navigator.geolocation.clearWatch(gpsWatchId);
-      gpsWatchId = null;
-    }
-    document.getElementById("gpsTxt").innerText = "Tọa độ: Đã tắt GPS";
-    return;
-  }
-
-  if (!navigator.geolocation) {
-    document.getElementById("gpsTxt").innerText = "Thiết bị không hỗ trợ GPS";
-    return;
-  }
-
-  document.getElementById("gpsTxt").innerText = "🛰️ Đang dò vệ tinh GPS...";
-  if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
-
-  var lastFetchTime = 0;
-  gpsWatchId = navigator.geolocation.watchPosition(
-    function(pos) {
-      currentCoords.lat = pos.coords.latitude.toFixed(6);
-      currentCoords.lon = pos.coords.longitude.toFixed(6);
-      document.getElementById("gpsTxt").innerText = "📍 " + currentCoords.lat + ", " + currentCoords.lon;
-
-      var now = Date.now();
-      if (now - lastFetchTime > 15000) {
-        lastFetchTime = now;
-        fetch(API + "?action=getAddress&lat=" + currentCoords.lat + "&lon=" + currentCoords.lon)
-          .then(function(r) { return r.json(); })
-          .then(function(data) {
-            if (data && data.success && Array.isArray(data.addresses) && data.addresses.length > 0) {
-              var sel = document.getElementById("selAddr");
-              sel.innerHTML = '<option value="">-- Chọn tên tòa nhà hoặc địa chỉ lân cận --</option>';
-              data.addresses.forEach(function(addr) {
-                var opt = document.createElement("option");
-                opt.value = addr;
-                opt.textContent = addr;
-                sel.appendChild(opt);
-              });
-              sel.value = data.addresses[0];
-              var inp = document.getElementById("inpAddr");
-              if (!inp.value) inp.value = data.addresses[0];
-            }
-          })
-          .catch(function() {});
-      }
-    },
-    function(err) {
-      document.getElementById("gpsTxt").innerText = "⚠️ Chưa cấp quyền Vị trí cho Safari";
-    },
-    { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
-  );
-}
-
-// =========================================================================
-// 3. WATERMARK (ĐÓNG DẤU NGÀY GIỜ & GPS)
-// =========================================================================
-function toggleStamp() {
-  c.s = !c.s;
-  var chk = document.getElementById("cS");
-  if (chk) chk.checked = c.s;
-  var color = c.s ? "var(--green)" : "var(--red)";
-  if (document.getElementById("dStp")) document.getElementById("dStp").style.background = color;
-  if (document.getElementById("dStpBurst")) document.getElementById("dStpBurst").style.background = color;
-  if (document.getElementById("wmBox")) document.getElementById("wmBox").style.display = c.s ? "block" : "none";
-  if (document.getElementById("bWmPreview")) document.getElementById("bWmPreview").style.display = c.s ? "block" : "none";
-  drawWM();
-}
-
 function getWatermarkLines() {
-  var now = new Date();
-  var timeStr = now.toLocaleTimeString("vi-VN") + " - " + now.toLocaleDateString("vi-VN");
-  var gpsStr = (currentCoords.lat && currentCoords.lon) ? ("GPS: " + currentCoords.lat + ", " + currentCoords.lon) : "GPS: Đang định vị...";
-  var addr = document.getElementById("inpAddr").value.trim();
-  var note = document.getElementById("inpNote").value.trim();
-  var lines = [timeStr + " | " + gpsStr];
-  if (addr) lines.push(addr);
-  if (note) lines.push("Ghi chú: " + note);
-  return lines;
+  var a = [];
+  if (document.getElementById("cD") && document.getElementById("cD").checked) {
+    var d = new Date(), p = function(n) { return n < 10 ? "0" + n : n; };
+    a.push(p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds()) + " " + p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear());
+  }
+  if (document.getElementById("cG") && document.getElementById("cG").checked && c.g) a.push(c.g);
+  if (document.getElementById("cA") && document.getElementById("cA").checked) {
+    var tN = document.getElementById("tN") ? document.getElementById("tN").value.trim() : "";
+    if (tN) a.push(tN);
+  }
+  return a;
 }
 
 function drawWM() {
-  if (!c.s) return;
-  var html = getWatermarkLines().join("<br>");
-  var b1 = document.getElementById("wmBox");
-  var b2 = document.getElementById("bWmPreview");
-  if (b1) b1.innerHTML = html;
-  if (b2) b2.innerHTML = html;
+  var rS = document.getElementById("rS"), sC = document.getElementById("sC"), rO = document.getElementById("rO");
+  var sz = rS ? rS.value : 14, cl = sC ? sC.value : "#ffffff", op = rO ? rO.value : 100;
+  if (document.getElementById("vS")) document.getElementById("vS").innerText = sz;
+  if (document.getElementById("vO")) document.getElementById("vO").innerText = op;
+  var txt = getWatermarkLines().join("\n");
+  ["wmBox", "bWmPreview"].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.innerText = txt;
+    el.style.fontSize = sz + "px";
+    el.style.color = cl;
+    el.style.opacity = op / 100;
+  });
+}
+
+function lCam() { if (!c.id) return alert(t("alertSelectFirst")); prompt(t("promptCamLink"), location.href.split("?").shift() + "?folderId=" + c.id); }
+function lDrv() { if (!c.url) return alert(t("alertSelectFirst")); prompt(t("promptDrvLink"), c.url); }
+function oImg() { if (c.img) window.open(c.img, "_blank"); }
+function tPan() { var pan = document.getElementById("pan"), isOpen = pan.classList.toggle("open"); if (!isOpen && c.id) toggleDrawer(false); }
+function tab(i, el) {
+  document.querySelectorAll(".tab").forEach(function(b) { b.classList.remove("active"); });
+  document.querySelectorAll(".pane").forEach(function(p) { p.classList.remove("active"); });
+  el.classList.add("active"); document.getElementById("p" + i).classList.add("active");
+}
+function sPos(p) { c.p = p; document.getElementById("wmBox").className = "wm " + p; }
+
+// =========================================================================
+// 3. ĐỊNH VỊ GPS TỰ ĐỘNG & LỌC NHIỄU
+// =========================================================================
+function formatVNAddress(raw) {
+  var clean = raw.replace(/, Việt Nam$/i, "").replace(/, Vietnam$/i, ""), parts = clean.split(", ");
+  if (parts.length >= 4) { var building = parts.shift(), city = parts.pop(), district = parts.pop(); return building + "\n" + parts.join(", ") + "\n" + district + "\n" + city; }
+  if (parts.length === 3) { var city = parts.pop(), district = parts.pop(); return parts.join(", ") + "\n" + district + "\n" + city; }
+  return clean;
+}
+
+function pickNearbyAddr() { var sel = document.getElementById("nearbyList"); if (sel && sel.value) { document.getElementById("tN").value = formatVNAddress(sel.value); drawWM(); } }
+
+function reverseGeocodeVN(lat, lon, silent) {
+  var mergedList = [];
+  var sel = document.getElementById("nearbyList");
+  function renderResults() {
+    if (!silent) m("");
+    if (isManualMode) return;
+    var uniqueList = mergedList.filter(function(item, pos) { return item && mergedList.indexOf(item) === pos; });
+    if (!uniqueList.length) {
+      if (!silent) m("⚠️ Đã có tọa độ GPS nhưng chưa tra được địa chỉ. Bạn có thể nhập thủ công.");
+      return;
+    }
+    var input = document.getElementById("tN");
+    if (input) input.value = formatVNAddress(uniqueList[0]);
+    drawWM();
+    if (sel) {
+      sel.style.display = "block";
+      sel.innerHTML = '<option value="">' + t("selectNearby") + '</option>';
+      uniqueList.forEach(function(addr, idx) {
+        var opt = document.createElement("option");
+        opt.value = addr;
+        opt.text = (idx === 0 ? "★ Địa chỉ gần nhất: " : "• ") + addr.replace(/, Việt Nam$/i, "");
+        sel.appendChild(opt);
+      });
+    }
+  }
+  var googleReq = fetch(API + "?action=getAddress&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon))
+    .then(function(r) { return r.json(); })
+    .then(function(res) { if (res && res.success && Array.isArray(res.addresses)) mergedList = mergedList.concat(res.addresses); })
+    .catch(function() {});
+  var osmReq = fetch("https://openstreetmap.org" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) + "&zoom=18&addressdetails=1&accept-language=vi")
+    .then(function(r) { return r.json(); })
+    .then(function(data) { if (data && data.display_name) mergedList.push(data.display_name); })
+    .catch(function() {});
+  Promise.all([googleReq, osmReq]).then(renderResults);
+}
+
+function autoAddressGPS(silent) {
+  if (isManualMode) return;
+  if (!navigator.geolocation) {
+    if (!silent) alert("Trình duyệt không hỗ trợ GPS!");
+    return;
+  }
+  if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+  bestAccuracy = 9999;
+  var hasGeocoded = false;
+  if (!silent) m("🛰️ Đang khóa vệ tinh GPS chuẩn...");
+
+  gpsWatchId = navigator.geolocation.watchPosition(function(p) {
+    if (isManualMode) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; return; }
+    var acc = Math.round(p.coords.accuracy || 999);
+    if (acc <= bestAccuracy + 3) {
+      bestAccuracy = acc;
+      lastLat = p.coords.latitude;
+      lastLon = p.coords.longitude;
+      c.g = "GPS: " + lastLat.toFixed(6) + ", " + lastLon.toFixed(6) + " (±" + acc + "m)";
+      drawWM();
+      if (!silent) m(acc <= 15 ? ("✓ GPS chuẩn (±" + acc + "m)") : ("🛰️ Đang lọc nhiễu (±" + acc + "m)..."));
+      if (acc <= 15 && !hasGeocoded) {
+        hasGeocoded = true;
+        reverseGeocodeVN(lastLat, lastLon, silent);
+        setTimeout(function() { if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; } if (!silent) m(""); }, 2000);
+      }
+    }
+  }, function(err) {
+    if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+    if (!silent) { m(""); alert("Safari chưa cấp quyền GPS (Mã lỗi: " + err.code + "). Hãy bật Vị trí trong Cài đặt iPhone!"); }
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+
+  setTimeout(function() {
+    if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+    if (lastLat && lastLon && !hasGeocoded) { hasGeocoded = true; reverseGeocodeVN(lastLat, lastLon, silent); }
+    else if (!silent) m("");
+  }, 6000);
 }
 
 // =========================================================================
-// 4. XỬ LÝ ẢNH & CHỤP LIÊN TỤC (GIỮ NGUYÊN CHẤT LƯỢNG)
+// 4. PHÂN QUYỀN & QUẢN LÝ FOLDER 3 CẤP
 // =========================================================================
+function loadPerms() {
+  var titleEl = document.getElementById("permFolderTitle"), listEl = document.getElementById("permList");
+  if (!c.id) { titleEl.innerText = t("noFolderPerm"); listEl.innerHTML = ""; return; }
+  titleEl.innerText = "📁 Đang phân quyền cho: " + c.nm;
+  listEl.innerHTML = '<div style="font-size:12px;color:#aaa">Đang tải danh sách Email...</div>';
+  fetch(API + "?action=getPermissions&folderId=" + c.id).then(function(r) { return r.json(); }).then(function(res) {
+    if (!res || !res.success) { listEl.innerHTML = '<div style="font-size:12px;color:#ff3b30">Chưa cập nhật Deploy Apps Script!</div>'; return; }
+    var html = "";
+    if (res.owner) {
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;background:#2c2c2e;padding:8px 10px;border-radius:8px;font-size:12px"><span>👑 ' + res.owner + '</span><span style="color:#ffcc00;font-weight:700">Chủ sở hữu</span></div>';
+    }
+    var users = res.users || [];
+    users.forEach(function(u) {
+      var roleLabel = u.role === "Editor" ? '<span style="color:#34c759">' + t("roleEditor") + '</span>' : '<span style="color:#32ade6">' + t("roleViewer") + '</span>';
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;background:#2c2c2e;padding:8px 10px;border-radius:8px;font-size:12px"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%">' + u.email + '<br>' + roleLabel + '</div><button type="button" style="background:#ff3b30;padding:4px 8px;font-size:11px" onclick="removePermEmail(\'' + u.email + '\')">Xóa</button></div>';
+    });
+    listEl.innerHTML = html || '<div style="font-size:12px;color:#aaa">Chưa chia sẻ cho Email nào.</div>';
+  }).catch(function() { listEl.innerHTML = '<div style="font-size:12px;color:#ff3b30">' + t("errConnect") + '!</div>'; });
+}
+
+function addPermEmail() {
+  if (!c.id) return alert(t("alertSelectFirst"));
+  var inp = document.getElementById("inpPermEmail"), email = inp.value.trim(), role = document.getElementById("selPermRole").value;
+  if (!email || email.indexOf("@") === -1) return alert(t("errInvalidEmail"));
+  m(t("grantingPerm") + " " + email + "...");
+  fetch(API + "?action=addPermission&folderId=" + c.id + "&email=" + encodeURIComponent(email) + "&role=" + role)
+    .then(function(r) { return r.json(); }).then(function(res) {
+      m("");
+      if (res && res.success) { inp.value = ""; loadPerms(); alert("✓ " + t("grantSuccess") + " " + email); }
+      else alert("Lỗi: " + (res.error || ""));
+    });
+}
+
+function removePermEmail(email) {
+  m(t("revokingPerm"));
+  fetch(API + "?action=removePermission&folderId=" + c.id + "&email=" + encodeURIComponent(email))
+    .then(function(r) { return r.json(); }).then(function() { m(""); loadPerms(); });
+}
+
+function setF(id, nm, url) {
+  c.id = id; c.nm = nm; c.url = url || "";
+  document.getElementById("lbl").innerText = nm + " ▾";
+}
+
+function loadLv1() {
+  var s = document.getElementById("selLv1");
+  if (!s) return;
+  s.innerHTML = '<option value="">' + t("selClient") + '</option>';
+  fetch(API + "?action=listFolders").then(function(r) { return r.json(); }).then(function(ar) {
+    s.innerHTML = '<option value="">' + t("selClient") + '</option>';
+    var list = ar || [];
+    list.forEach(function(f) {
+      var o = document.createElement("option"); o.value = f.id; o.text = f.name; o.setAttribute("data-u", f.url || "");
+      s.appendChild(o);
+    });
+  }).catch(function() { s.innerHTML = '<option value="">❌ Lỗi kết nối API</option>'; });
+}
+
+function pickLv1() {
+  var s = document.getElementById("selLv1"), o = s.options[s.selectedIndex], s2 = document.getElementById("selLv2"), r3 = document.getElementById("rowLv3");
+  r3.style.display = "none"; if (!o || !o.value) { c.curParent = ""; s2.style.display = "none"; return; }
+  c.curParent = o.value; setF(o.value, o.text, o.getAttribute("data-u"));
+  s2.style.display = "block"; s2.innerHTML = '<option value="">' + t("selType") + '</option>';
+  fetch(API + "?action=listFolders&parentId=" + o.value).then(function(r) { return r.json(); }).then(function(ar) {
+    s2.innerHTML = '<option value="">' + t("selType") + '</option>';
+    var list = ar || [];
+    list.forEach(function(f) { var opt = document.createElement("option"); opt.value = f.id; opt.text = f.name; opt.setAttribute("data-u", f.url); s2.appendChild(opt); });
+  });
+}
+
+function pickLv2() {
+  var s2 = document.getElementById("selLv2"), o = s2.options[s2.selectedIndex], r3 = document.getElementById("rowLv3");
+  if (!o || !o.value) { r3.style.display = "none"; return; }
+  c.curParent = o.value; setF(o.value, o.text, o.getAttribute("data-u"));
+  r3.style.display = "flex"; document.getElementById("txtFilter").value = "";
+  var s3 = document.getElementById("selLv3"); s3.innerHTML = '<option value="">' + t("selPoint") + '</option>';
+  fetch(API + "?action=listFolders&parentId=" + o.value).then(function(r) { return r.json(); }).then(function(ar) { c.lv3List = (ar || []).reverse(); renderLv3Options(c.lv3List); });
+}
+
+function renderLv3Options(list) {
+  var s3 = document.getElementById("selLv3");
+  s3.innerHTML = '<option value="">' + t("selPoint").replace("...", "") + ' (' + list.length + ')...</option>';
+  list.forEach(function(f) {
+    var opt = document.createElement("option"); opt.value = f.id; opt.text = f.name; opt.setAttribute("data-u", f.url);
+    s3.appendChild(opt);
+  });
+}
+
+function filterLv3() {
+  var q = document.getElementById("txtFilter").value.trim().toLowerCase(), s3 = document.getElementById("selLv3");
+  if (!q) { renderLv3Options(c.lv3List); s3.size = 1; return; }
+  var isNum = /^\d+$/.test(q);
+  var targetNum = isNum ? String(parseInt(q, 10)) : "";
+  var filtered = c.lv3List.filter(function(f) {
+    var name = f.name.trim().toLowerCase();
+    if (isNum) {
+      var mStart = name.match(/^0*(\d+)(?:[\.\s\-_:]|$)/);
+      if (mStart && mStart.at(1) === targetNum) return true;
+      var mWord = name.match(/(?:điểm|diem|số|so|vt)\s*0*(\d+)(?:[\.\s\-_:]|$)/);
+      return mWord && mWord.at(1) === targetNum;
+    }
+    return name.indexOf(q) > -1;
+  });
+  renderLv3Options(filtered);
+  if (filtered.length === 1) { s3.size = 1; s3.selectedIndex = 1; pickLv3(); }
+  else if (filtered.length > 1) { s3.selectedIndex = 1; s3.size = Math.min(filtered.length + 1, 6); }
+  else s3.size = 1;
+}
+
+function pickLv3() {
+  var s3 = document.getElementById("selLv3"); s3.size = 1; var o = s3.options[s3.selectedIndex];
+  if (o && o.value) { c.curParent = o.value; setF(o.value, o.text, o.getAttribute("data-u")); toggleDrawer(false); }
+}
+
+function mkFolder() {
+  var nm = document.getElementById("txt").value.trim(); if (!nm) return alert("Nhập tên Folder mới cần tạo!");
+  m("Đang tạo thư mục..."); var url = API + "?action=createFolder&folderName=" + encodeURIComponent(nm); if (c.curParent) url += "&parentId=" + c.curParent;
+  fetch(url).then(function(r) { return r.json(); }).then(function(rs) {
+    m(""); if (rs.success) { setF(rs.folder.id, rs.folder.name, rs.folder.url); document.getElementById("txt").value = ""; toggleDrawer(false); alert("✓ Đã tạo thư mục: " + rs.folder.name); } else alert("Lỗi: " + rs.error);
+  }).catch(function(e) { m(""); alert(t("errConnect") + ": " + e.message); });
+}
+
+// =========================================================================
+// 5. XỬ LÝ ẢNH, CHỤP LIÊN TỤC & KHAY DUYỆT
+// =========================================================================
+function fRat() { c.r = !c.r; document.getElementById("bRat").innerText = c.r ? "16:9" : "4:3"; resizeBurstFrame(); }
+function fStp() {
+  c.s = !c.s;
+  var d1 = document.getElementById("dStp"), d2 = document.getElementById("dStpBurst");
+  if (d1) d1.style.background = c.s ? "#34c759" : "#ff3b30";
+  if (d2) d2.style.background = c.s ? "#34c759" : "#ff3b30";
+  var w1 = document.getElementById("wmBox"), w2 = document.getElementById("bWmPreview");
+  if (w1) w1.style.display = c.s ? "block" : "none";
+  if (w2) w2.style.display = c.s ? "block" : "none";
+  drawWM();
+}
+
 function stageImage(source, srcW, srcH, onDone, zoomFactor) {
   try {
     var z = zoomFactor || 1;
-    var canvas = document.createElement("canvas");
-    var ctx = canvas.getContext("2d");
+    var cropW = srcW / z, cropH = srcH / z;
+    if (c.r) {
+      var isLand = srcW > srcH;
+      var targetRatio = isLand ? (16 / 9) : (9 / 16);
+      if (cropW / cropH > targetRatio) cropW = cropH * targetRatio;
+      else cropH = cropW / targetRatio;
+    }
+    var cropX = (srcW - cropW) / 2, cropY = (srcH - cropH) / 2;
 
     var maxDim = 3840;
-    var targetW = srcW;
-    var targetH = srcH;
-    if (targetW > maxDim || targetH > maxDim) {
-      var ratio = Math.min(maxDim / targetW, maxDim / targetH);
-      targetW = Math.round(targetW * ratio);
-      targetH = Math.round(targetH * ratio);
+    var outW = Math.round(cropW), outH = Math.round(cropH);
+    if (outW > maxDim || outH > maxDim) {
+      var scale = Math.min(maxDim / outW, maxDim / outH);
+      outW = Math.round(outW * scale);
+      outH = Math.round(outH * scale);
     }
 
-    canvas.width = targetW;
-    canvas.height = targetH;
-
-    var cropW = srcW / z;
-    var cropH = srcH / z;
-    var cropX = (srcW - cropW) / 2;
-    var cropY = (srcH - cropH) / 2;
-
-    ctx.drawImage(source, cropX, cropY, cropW, cropH, 0, 0, targetW, targetH);
+    var canvas = document.createElement("canvas");
+    canvas.width = outW; canvas.height = outH;
+    var ctx = canvas.getContext("2d");
+    ctx.drawImage(source, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
 
     if (c.s) {
       var lines = getWatermarkLines();
-      var fontSize = Math.max(24, Math.round(targetW * 0.024));
-      ctx.font = "bold " + fontSize + "px sans-serif";
-      var pad = Math.round(fontSize * 0.6);
-      var lineHeight = Math.round(fontSize * 1.35);
-      var boxH = lines.length * lineHeight + pad * 1.5;
+      if (lines.length > 0) {
+        var rS = document.getElementById("rS"), sC = document.getElementById("sC"), rO = document.getElementById("rO");
+        var baseSz = rS ? parseInt(rS.value, 10) : 14;
+        var fontSize = Math.max(22, Math.round(outW * (baseSz / 550)));
+        var color = sC ? sC.value : "#ffffff";
+        var alpha = rO ? (parseInt(rO.value, 10) / 100) : 1;
 
-      ctx.fillStyle = "rgba(0, 0, 0, 0.58)";
-      ctx.fillRect(0, targetH - boxH, targetW, boxH);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = "bold " + fontSize + "px -apple-system, sans-serif";
+        ctx.fillStyle = color;
+        ctx.shadowColor = "rgba(0,0,0,0.9)";
+        ctx.shadowBlur = Math.round(fontSize * 0.25);
+        ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 2;
 
-      ctx.fillStyle = "#ffffff";
-      lines.forEach(function(ln, idx) {
-        ctx.fillText(ln, pad, targetH - boxH + pad + fontSize * (idx + 0.9));
-      });
+        var pad = Math.round(fontSize * 0.9);
+        var lineH = Math.round(fontSize * 1.35);
+        var isRight = (c.p === "pos-tr" || c.p === "pos-br");
+        var isBottom = (c.p === "pos-bl" || c.p === "pos-br");
+        ctx.textAlign = isRight ? "right" : "left";
+
+        var x = isRight ? (outW - pad) : pad;
+        var startY = isBottom ? (outH - pad - (lines.length - 1) * lineH) : (pad + fontSize);
+
+        lines.forEach(function(ln, idx) {
+          ctx.fillText(ln, x, startY + idx * lineH);
+        });
+        ctx.restore();
+      }
     }
 
     var dataUrl = canvas.toDataURL("image/jpeg", 0.94);
     stagedPhotos.push(dataUrl);
-
-    canvas.width = 0;
-    canvas.height = 0;
-
+    canvas.width = 0; canvas.height = 0;
     if (typeof onDone === "function") onDone();
   } catch (err) {
-    console.error("Lỗi xử lý ảnh:", err);
+    console.error("stageImage error:", err);
     if (typeof onDone === "function") onDone();
   }
 }
 
-function snap() { if (!c.id) { toggleDrawer(true); return alert(t("alertSelectFirst")); } document.getElementById("ncam").click(); }
-function pickGal() { if (!c.id) { toggleDrawer(true); return alert(t("alertSelectFirst")); } document.getElementById("ngal").click(); }
-
-function onFiles(inp) {
-  var files = Array.prototype.slice.call(inp.files || []);
-  if (!files.length) return;
-  m(c.s ? ("Đang đóng dấu " + files.length + " ảnh...") : ("Đang nạp " + files.length + " ảnh gốc..."));
-  var idx = 0;
-  function nextFile() {
-    if (idx >= files.length) { m(""); renderReviewTray(); inp.value = ""; return; }
-    var file = files[idx];
-
-    if (!c.s && !c.r && file.type === "image/jpeg") {
-      var rdDirect = new FileReader();
-      rdDirect.onload = function(e) {
-        stagedPhotos.push(e.target.result);
-        idx++; nextFile();
-      };
-      rdDirect.onerror = function() { idx++; nextFile(); };
-      rdDirect.readAsDataURL(file);
-      return;
-    }
-
-    if (window.createImageBitmap) {
-      createImageBitmap(file).then(function(bmp) {
-        stageImage(bmp, bmp.width, bmp.height, function() {
-          bmp.close();
-          idx++; nextFile();
-        }, 1);
-      }).catch(function() { fallbackReader(file); });
-    } else {
-      fallbackReader(file);
-    }
-
-    function fallbackReader(f) {
-      var rd = new FileReader();
-      rd.onload = function(e) {
-        var im = new Image();
-        im.onload = function() { stageImage(im, im.width, im.height, function() { idx++; nextFile(); }, 1); };
-        im.onerror = function() { idx++; nextFile(); };
-        im.src = e.target.result;
-      };
-      rd.readAsDataURL(f);
-    }
-  }
-  nextFile();
+function downloadToIphone(dataUrl, fileName) {
+  try {
+    var a = document.createElement("a"); a.href = dataUrl; a.download = fileName;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  } catch (e) {}
 }
 
-function resizeBurstFrame() {
-  var st = document.getElementById("burstStage"), fr = document.getElementById("burstFrame");
-  if (!st || !fr) return;
-  var sw = st.clientWidth, sh = st.clientHeight;
-  if (!sw || !sh) return;
-  var isLand = window.innerWidth > window.innerHeight;
-  var rt = c.r ? (isLand ? 16/9 : 9/16) : (isLand ? 4/3 : 3/4);
-  var fw = sw, fh = sh;
-  if (sw / sh > rt) { fw = sh * rt; } else { fh = sw / rt; }
-  fr.style.width = Math.floor(fw) + "px";
-  fr.style.height = Math.floor(fh) + "px";
-}
-window.addEventListener("resize", resizeBurstFrame);
-
-function openBurstCam() {
-  if (!c.id) { toggleDrawer(true); return alert(t("alertSelectFirst")); }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return snap();
-  var ov = document.getElementById("burstOverlay"), v = document.getElementById("bVid");
-  document.getElementById("bCounter").innerText = t("captured") + " " + stagedPhotos.length + " " + t("photos");
-  ov.style.display = "flex";
-  resizeBurstFrame();
-  if (burstStream) { burstStream.getTracks().forEach(function(tr) { tr.stop(); }); }
-
-  navigator.mediaDevices.getUserMedia({
-    audio: false,
-    video: { facingMode: burstFront ? "user" : { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } }
-  }).then(function(s) {
-    burstStream = s;
-    v.srcObject = s;
-    v.style.transform = burstFront ? "scaleX(-1) scale(" + burstZoom + ")" : "scale(" + burstZoom + ")";
-    v.play();
-  }).catch(function() {
-    closeBurstCam();
-    snap();
-  });
-}
-
-function setBurstZoom(z, btn) {
-  burstZoom = z;
-  document.querySelectorAll("#bZoomBar .bz-btn").forEach(function(b) { b.classList.remove("active"); });
-  if (btn) btn.classList.add("active");
-  var v = document.getElementById("bVid");
-  if (v) v.style.transform = burstFront ? "scaleX(-1) scale(" + z + ")" : "scale(" + z + ")";
-}
-
-function flipBurstCam() { burstFront = !burstFront; burstZoom = 1; openBurstCam(); }
-
-function burstSnap() {
-  if (isSnapping) return;
-  var v = document.getElementById("bVid");
-  if (!v || !v.videoWidth) return;
-  isSnapping = true;
-  var fl = document.getElementById("bFlash");
-  if (fl) { fl.style.opacity = "0.85"; setTimeout(function() { fl.style.opacity = "0"; }, 80); }
-  document.getElementById("bCounter").innerText = t("captured") + " " + (stagedPhotos.length + 1) + " " + t("photos");
-
-  setTimeout(function() {
-    stageImage(v, v.videoWidth, v.videoHeight, function() {
-      document.getElementById("bCounter").innerText = t("captured") + " " + stagedPhotos.length + " " + t("photos");
-      isSnapping = false;
-    }, burstZoom);
-  }, 15);
-}
-
-function closeBurstCam() {
-  if (burstStream) { burstStream.getTracks().forEach(function(tr) { tr.stop(); }); burstStream = null; }
-  document.getElementById("burstOverlay").style.display = "none";
-  renderReviewTray();
-}
-
-var isReviewHidden = false;
-function toggleFullPreview() {
-  isReviewHidden = !isReviewHidden;
-  var strip = document.getElementById("reviewStrip");
-  var btn = document.getElementById("btnToggleReview");
-  if (strip) strip.style.display = isReviewHidden ? "none" : "flex";
-  if (btn) btn.innerText = isReviewHidden ? "Hiện lên ▲" : "Ẩn xuống ▾";
-}
-
-function removeStaged(idx) { stagedPhotos.splice(idx, 1); renderReviewTray(); }
-
-function renderReviewTray() {
-  var bar = document.getElementById("reviewBar"), strip = document.getElementById("reviewStrip"), btn = document.getElementById("btnConfirmUpload");
-  if (stagedPhotos.length === 0) { bar.style.display = "none"; return; }
-  bar.style.display = "flex";
-  btn.innerText = t("btnSaveDrive") + " (" + stagedPhotos.length + ")";
-  strip.innerHTML = "";
-  stagedPhotos.forEach(function(du, idx) {
-    var div = document.createElement("div");
-    div.className = "rev-item";
-    div.innerHTML = '<img src="' + du + '"><button type="button" class="rev-del" onclick="removeStaged(' + idx + ')">✕</button>';
-    strip.appendChild(div);
-  });
-}
-
-// =========================================================================
-// 5. HÀNG ĐỢI INDEXEDDB & UPLOAD 2 LUỒNG SONG SONG KHÔNG NGHẼN
-// =========================================================================
 var dbPromise = new Promise(function(resolve) {
-  var req = indexedDB.open("CamNghiemThuDB", 1);
+  if (!window.indexedDB) return resolve(null);
+  var req = indexedDB.open("CameraNT_OfflineDB", 1);
   req.onupgradeneeded = function(e) {
     var db = e.target.result;
     if (!db.objectStoreNames.contains("queue")) db.createObjectStore("queue", { keyPath: "id", autoIncrement: true });
@@ -664,11 +939,11 @@ var dbPromise = new Promise(function(resolve) {
 
 function saveJobToOfflineDB(job) {
   return dbPromise.then(function(db) {
+    if (!db) throw new Error("IndexedDB không khả dụng.");
     return new Promise(function(resolve, reject) {
-      if (!db) return reject(new Error("Lỗi bộ nhớ tạm"));
       var tx = db.transaction("queue", "readwrite");
       tx.objectStore("queue").add(job);
-      tx.oncomplete = function() { resolve(); };
+      tx.oncomplete = function() { resolve(true); };
       tx.onerror = function() { reject(tx.error); };
     });
   });
@@ -676,10 +951,9 @@ function saveJobToOfflineDB(job) {
 
 function getAllOfflineJobs() {
   return dbPromise.then(function(db) {
+    if (!db) return [];
     return new Promise(function(resolve) {
-      if (!db) return resolve([]);
-      var tx = db.transaction("queue", "readonly");
-      var req = tx.objectStore("queue").getAll();
+      var tx = db.transaction("queue", "readonly"), req = tx.objectStore("queue").getAll();
       req.onsuccess = function() { resolve(req.result || []); };
       req.onerror = function() { resolve([]); };
     });
@@ -688,18 +962,28 @@ function getAllOfflineJobs() {
 
 function deleteOfflineJob(id) {
   return dbPromise.then(function(db) {
+    if (!db) return true;
     return new Promise(function(resolve) {
-      if (!db) return resolve();
       var tx = db.transaction("queue", "readwrite");
       tx.objectStore("queue").delete(id);
-      tx.oncomplete = function() { resolve(); };
-      tx.onerror = function() { resolve(); };
+      tx.oncomplete = function() { resolve(true); };
+      tx.onerror = function() { resolve(true); };
     });
   });
 }
 
+function getNextImgName() {
+  var seq = 7000;
+  try {
+    var saved = parseInt(localStorage.getItem("nt_img_seq") || "7000", 10);
+    seq = (isNaN(saved) ? 7000 : saved) + 1;
+    localStorage.setItem("nt_img_seq", String(seq));
+  } catch (e) { seq = Math.floor(1000 + Math.random() * 8999); }
+  return "IMG_" + seq + ".JPG";
+}
+
 function clearStuckQueue() {
-  if (!confirm("Xóa sạch các ảnh đang kẹt trong hàng đợi của máy?")) return;
+  if (!confirm("Xóa sạch các ảnh đang kẹt trong bộ nhớ tạm của máy?")) return;
   dbPromise.then(function(db) {
     if (!db) return;
     var tx = db.transaction("queue", "readwrite");
@@ -712,56 +996,6 @@ function clearStuckQueue() {
   });
 }
 
-function getNextImgName() {
-  totalSaved++;
-  var d = new Date();
-  var pad = function(n) { return n < 10 ? "0" + n : n; };
-  var stamp = d.getFullYear() + "" + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
-  return "IMG_" + stamp + "_" + totalSaved + ".jpg";
-}
-
-function downloadToIphone(dataUrl, fileName) {
-  var a = document.createElement("a");
-  a.href = dataUrl;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-}
-
-var isQueueingPhotos = false;
-async function confirmUploadAll() {
-  if (!c.id) { toggleDrawer(true); alert(t("alertSelectFirst")); return; }
-  if (isQueueingPhotos || !stagedPhotos.length) return;
-  isQueueingPhotos = true;
-  var count = stagedPhotos.length;
-  var shouldSaveLocal = document.getElementById("cSaveLocal").checked;
-  var savedCount = 0;
-
-  try {
-    while (stagedPhotos.length > 0) {
-      var du = stagedPhotos[0];
-      var fName = getNextImgName();
-      await saveJobToOfflineDB({
-        folderUrl: c.url,
-        payload: { action: "uploadPhoto", base64Data: du, fileName: fName, folderId: c.id }
-      });
-      stagedPhotos.shift();
-      savedCount++;
-      if (shouldSaveLocal) {
-        try { downloadToIphone(du, fName); } catch (e) {}
-      }
-      renderReviewTray();
-      m("Đã nạp " + savedCount + "/" + count + " ảnh vào hàng đợi...");
-    }
-    await syncOfflineQueue();
-  } catch (err) {
-    m("❌ Lỗi lưu hàng đợi: " + (err.message || err));
-  } finally {
-    isQueueingPhotos = false;
-  }
-}
-
 function fetchWithTimeout(url, options, ms) {
   var ctrl = new AbortController();
   var id = setTimeout(function() { ctrl.abort(); }, ms || 35000);
@@ -769,6 +1003,9 @@ function fetchWithTimeout(url, options, ms) {
   return fetch(url, opts).finally(function() { clearTimeout(id); });
 }
 
+// =========================================================================
+// 6. UPLOAD SONG SONG 2 LUỒNG (WORKER POOL = 2) + CHỐNG TRÙNG LẶP
+// =========================================================================
 async function syncOfflineQueue() {
   if (isUploading) return;
   var jobs = await getAllOfflineJobs();
@@ -823,7 +1060,7 @@ async function syncOfflineQueue() {
 
         while (!success && retries <= 2) {
           try {
-            m("⏳ Đang tải lên (" + (completedCount + 1) + "/" + totalJobs + ")...");
+            m("⏳ Đang tải ảnh (" + (completedCount + 1) + "/" + totalJobs + ")...");
             var res = await fetchWithTimeout(API, {
               method: "POST",
               headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -833,20 +1070,18 @@ async function syncOfflineQueue() {
             if (!res || !res.ok) throw new Error("HTTP " + (res ? res.status : "lỗi"));
             var json = JSON.parse(await res.text());
             if (!json || (json.success !== true && json.ok !== true)) {
-              throw new Error((json && json.error) || "Lỗi lưu Drive");
+              throw new Error((json && json.error) || "Server chưa xác nhận");
             }
 
             await deleteOfflineJob(job.id);
+            if (job.folderUrl) c.img = job.folderUrl;
             completedCount++;
             success = true;
             m("⏳ Đã xong " + completedCount + "/" + totalJobs + " ảnh...");
           } catch (err) {
             retries++;
-            if (retries > 2) {
-              failedCount++;
-            } else {
-              await new Promise(function(r) { setTimeout(r, 1500); });
-            }
+            if (retries > 2) failedCount++;
+            else await new Promise(function(r) { setTimeout(r, 1500); });
           }
         }
       }
@@ -860,10 +1095,12 @@ async function syncOfflineQueue() {
 
     var left = await getAllOfflineJobs();
     if (!left.length) {
-      m("✓ Đã tải xong 100% (" + totalJobs + " ảnh) lên Drive!");
-      setTimeout(function() { m(""); }, 3000);
+      m("✓ Đã tải hết " + totalJobs + " ảnh lên Drive!");
+      setTimeout(function() { m(""); }, 2500);
+    } else if (!navigator.onLine) {
+      m("📴 Mất mạng: còn " + left.length + " ảnh trong hàng đợi");
     } else if (failedCount > 0) {
-      m("⚠️ Xong " + completedCount + "/" + totalJobs + ". Còn " + left.length + " ảnh lỗi mạng, bấm 🔄 để thử lại.");
+      m("⚠️ Xong " + completedCount + "/" + totalJobs + " ảnh. Còn " + left.length + " ảnh lỗi mạng, bấm 🔄 để thử lại.");
     }
   } finally {
     isUploading = false;
@@ -872,89 +1109,257 @@ async function syncOfflineQueue() {
 
 window.addEventListener("online", syncOfflineQueue);
 
-// =========================================================================
-// 6. QUẢN LÝ THƯ MỤC GOOGLE DRIVE
-// =========================================================================
-function toggleDrawer(open) {
-  document.getElementById("drawerBackdrop").style.display = open ? "block" : "none";
-  var dr = document.getElementById("folderDrawer");
-  if (open) dr.classList.add("open"); else dr.classList.remove("open");
+function detectUltraWideLens() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  navigator.mediaDevices.enumerateDevices().then(function(devs) {
+    devs.forEach(function(d) {
+      if (d.kind === "videoinput" && /ultra\s*wide|0\.5/i.test(d.label)) ultraWideId = d.deviceId;
+    });
+  }).catch(function() {});
 }
 
-function setF(id, name, url) {
-  c.id = id; c.name = name; c.url = url || "";
-  document.getElementById("lblFolderName").innerText = name;
-  localStorage.setItem("last_folder", JSON.stringify({ id: id, name: name, url: url }));
+function resizeBurstFrame() {
+  var st = document.getElementById("burstStage"), fr = document.getElementById("burstFrame");
+  if (!st || !fr) return;
+  var sw = st.clientWidth, sh = st.clientHeight;
+  if (!sw || !sh) return;
+  var isLand = window.innerWidth > window.innerHeight;
+  var rt = c.r ? (isLand ? 16 / 9 : 9 / 16) : (isLand ? 4 / 3 : 3 / 4);
+  var fw = sw, fh = sh;
+  if (sw / sh > rt) fw = sh * rt; else fh = sw / rt;
+  fr.style.width = Math.floor(fw) + "px";
+  fr.style.height = Math.floor(fh) + "px";
+}
+window.addEventListener("resize", resizeBurstFrame);
+
+function openBurstCam(targetDeviceId) {
+  if (isReviewHidden) toggleFullPreview();
+  if (!c.id) { toggleDrawer(true); return alert(t("alertSelectFirst")); }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return snap();
+  var ov = document.getElementById("burstOverlay"), v = document.getElementById("bVid");
+  document.getElementById("bCounter").innerText = t("captured") + " " + stagedPhotos.length + " " + t("photos");
+  ov.style.display = "flex";
+  resizeBurstFrame();
+  if (burstStream) { burstStream.getTracks().forEach(function(t) { t.stop(); }); }
+  var videoConstraints = { width: { ideal: 3840 }, height: { ideal: 2160 } };
+  if (targetDeviceId) videoConstraints.deviceId = { exact: targetDeviceId };
+  else videoConstraints.facingMode = burstFront ? "user" : { ideal: "environment" };
+
+  navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraints })
+    .then(function(s) {
+      burstStream = s; v.srcObject = s;
+      var visScale = burstZoom < 1 ? 1 : burstZoom;
+      v.style.transform = burstFront ? "scaleX(-1) scale(" + visScale + ")" : "scale(" + visScale + ")";
+      v.play(); detectUltraWideLens();
+    })
+    .catch(function() {
+      if (targetDeviceId) openBurstCam(null);
+      else { closeBurstCam(); snap(); }
+    });
 }
 
-function selectCurrentFolder() {
-  if (!currentBrowseId) return alert("Hãy mở vào một thư mục cụ thể trước!");
-  setF(currentBrowseId, currentBrowseName, currentBrowseUrl);
-  toggleDrawer(false);
-  m("✓ Đã chọn: " + currentBrowseName);
-  setTimeout(function() { m(""); }, 2000);
+function setBurstZoom(z, btn) {
+  var prevZoom = burstZoom; burstZoom = z;
+  document.querySelectorAll("#bZoomBar .bz-btn").forEach(function(b) { b.classList.remove("active"); });
+  if (btn) btn.classList.add("active");
+  var v = document.getElementById("bVid");
+  if (z === 0.5) {
+    if (ultraWideId) openBurstCam(ultraWideId);
+    else {
+      alert("iOS khóa ống kính góc rộng 0.5x trên chế độ web này. Để chụp 0.5x, hãy chụp bằng app Camera gốc iPhone rồi bấm '🖼️ Thư viện' nhé!");
+      burstZoom = 1;
+      document.querySelectorAll("#bZoomBar .bz-btn").item(1).classList.add("active");
+      if (btn) btn.classList.remove("active");
+    }
+    return;
+  }
+  if (prevZoom === 0.5 && ultraWideId) { openBurstCam(null); return; }
+  if (v) v.style.transform = burstFront ? "scaleX(-1) scale(" + z + ")" : "scale(" + z + ")";
 }
 
-function loadLv1() {
-  browseFolder("", "Thư mục gốc", "");
+function flipBurstCam() { burstFront = !burstFront; burstZoom = 1; openBurstCam(null); }
+
+function burstSnap() {
+  if (isSnapping) return;
+  var v = document.getElementById("bVid");
+  if (!v || !v.videoWidth) return;
+  isSnapping = true;
+  var fl = document.getElementById("bFlash");
+  if (fl) { fl.style.opacity = "0.85"; setTimeout(function() { fl.style.opacity = "0"; }, 90); }
+  var nextNum = stagedPhotos.length + 1;
+  document.getElementById("bCounter").innerText = t("captured") + " " + nextNum + " " + t("photos");
+  setTimeout(function() {
+    stageImage(v, v.videoWidth, v.videoHeight, function() {
+      document.getElementById("bCounter").innerText = t("captured") + " " + stagedPhotos.length + " " + t("photos");
+      isSnapping = false;
+    }, burstZoom > 1 ? burstZoom : 1);
+  }, 15);
 }
 
-function browseFolder(parentId, parentName, parentUrl) {
-  currentBrowseId = parentId;
-  currentBrowseName = parentName;
-  currentBrowseUrl = parentUrl;
-  document.getElementById("currentBrowseTitle").innerText = "Đang ở: " + parentName;
-  var listEl = document.getElementById("folderList");
-  listEl.innerHTML = '<div style="color:#888;font-size:13px">⏳ Đang tải danh sách...</div>';
+function closeBurstCam() {
+  if (burstStream) { burstStream.getTracks().forEach(function(t) { t.stop(); }); burstStream = null; }
+  document.getElementById("burstOverlay").style.display = "none";
+  renderReviewTray();
+}
 
-  var url = API + "?action=listFolders" + (parentId ? "&parentId=" + encodeURIComponent(parentId) : "");
-  fetch(url).then(function(r) { return r.json(); }).then(function(folders) {
-    listEl.innerHTML = "";
-    if (!Array.isArray(folders) || folders.length === 0) {
-      listEl.innerHTML = '<div style="color:#888;font-size:13px">Chưa có thư mục con nào.</div>';
+function renderReviewTray() {
+  var bar = document.getElementById("reviewBar"), strip = document.getElementById("reviewStrip"), btn = document.getElementById("btnConfirmUpload");
+  if (stagedPhotos.length === 0) { bar.style.display = "none"; return; }
+  bar.style.display = "flex";
+  btn.innerText = t("btnSaveDrive") + " (" + stagedPhotos.length + ")";
+  strip.innerHTML = "";
+  stagedPhotos.forEach(function(du, idx) {
+    var div = document.createElement("div"); div.className = "rev-item";
+    div.innerHTML = '<img src="' + du + '" onclick="previewStaged(' + idx + ')"><button type="button" class="rev-del" onclick="removeStaged(' + idx + ')">✕</button>';
+    strip.appendChild(div);
+  });
+  previewStaged(stagedPhotos.length - 1);
+}
+
+var curStagedIdx = 0;
+function previewStaged(idx) {
+  if (!stagedPhotos.length) return;
+  if (idx < 0) idx = stagedPhotos.length - 1;
+  if (idx >= stagedPhotos.length) idx = 0;
+  curStagedIdx = idx;
+  var du = stagedPhotos[idx];
+  if (!du) return;
+  var pi = document.getElementById("pImg");
+  pi.src = du;
+  pi.style.display = "block";
+  if (document.getElementById("wmBox")) document.getElementById("wmBox").style.display = "none";
+  var lblIdx = document.getElementById("lblPhotoIndex");
+  if (lblIdx) lblIdx.innerText = (idx + 1) + " / " + stagedPhotos.length;
+  document.querySelectorAll(".rev-item").forEach(function(el, i) {
+    el.classList.toggle("active", i === idx);
+    if (i === idx && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  });
+}
+
+function stepStaged(delta) { if (stagedPhotos.length) previewStaged(curStagedIdx + delta); }
+
+(function() {
+  var touchStartX = 0, pImgEl = document.getElementById("pImg");
+  if (!pImgEl) return;
+  pImgEl.addEventListener("touchstart", function(e) {
+    if (e.touches && e.touches.length === 1) touchStartX = e.touches[0].clientX;
+  }, { passive: true });
+  pImgEl.addEventListener("touchend", function(e) {
+    if (!stagedPhotos.length || !e.changedTouches || !e.changedTouches.length) return;
+    var diffX = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(diffX) > 45) stepStaged(diffX < 0 ? 1 : -1);
+  }, { passive: true });
+})();
+
+var isReviewHidden = false;
+function toggleFullPreview() {
+  isReviewHidden = !isReviewHidden;
+  var bar = document.getElementById("reviewBar"), strip = document.getElementById("reviewStrip"), botHud = document.querySelector(".bottom-hud");
+  var btn = document.getElementById("btnToggleReview"), hint = document.getElementById("lblReviewHint"), stage = document.querySelector(".cam-stage");
+  if (isReviewHidden) {
+    if (strip) strip.style.display = "none";
+    if (botHud) botHud.style.display = "none";
+    if (bar) { bar.style.bottom = "max(4px, env(safe-area-inset-bottom))"; bar.style.padding = "6px 8px"; }
+    if (stage) { stage.style.top = "max(54px, calc(env(safe-area-inset-top) + 46px))"; stage.style.bottom = "92px"; }
+    if (btn) btn.innerText = "Hiện lên ▲";
+    if (hint) hint.innerText = "Chạm ảnh để hiện lại";
+  } else {
+    if (strip) strip.style.display = "flex";
+    if (botHud) botHud.style.display = "flex";
+    if (bar) { bar.style.bottom = "148px"; bar.style.padding = "10px"; }
+    if (stage) { stage.style.top = "0"; stage.style.bottom = "0"; }
+    if (btn) btn.innerText = "Ẩn xuống ▾";
+    if (hint) hint.innerText = "Chạm ảnh để xem full";
+  }
+}
+
+function removeStaged(idx) { stagedPhotos.splice(idx, 1); renderReviewTray(); }
+
+var isQueueingPhotos = false;
+async function confirmUploadAll() {
+  if (!c.id) { toggleDrawer(true); alert(t("alertSelectFirst")); return; }
+  if (isQueueingPhotos || !stagedPhotos || stagedPhotos.length === 0) return;
+  isQueueingPhotos = true;
+  var count = stagedPhotos.length;
+  var shouldSaveLocal = document.getElementById("cSaveLocal") ? document.getElementById("cSaveLocal").checked : false;
+  var savedCount = 0;
+  try {
+    while (stagedPhotos.length > 0) {
+      var du = stagedPhotos[0];
+      var fName = getNextImgName();
+      await saveJobToOfflineDB({
+        folderUrl: c.url,
+        payload: { action: "uploadPhoto", base64Data: du, fileName: fName, folderId: c.id }
+      });
+      stagedPhotos.shift();
+      savedCount++;
+      totalSaved++;
+      if (shouldSaveLocal) { try { downloadToIphone(du, fName); } catch (e) {} }
+      var thbEl = document.getElementById("thb");
+      if (thbEl) {
+        thbEl.innerHTML = '<img src="' + du + '" alt="Ảnh gần nhất"><span class="badge" style="display:block">' + totalSaved + '</span>';
+      }
+      renderReviewTray();
+      m("Đã lưu an toàn " + savedCount + "/" + count + " ảnh vào hàng đợi");
+    }
+    if (isReviewHidden) toggleFullPreview();
+    renderReviewTray();
+    await syncOfflineQueue();
+  } catch (err) {
+    m("❌ Không lưu được ảnh vào hàng đợi: " + (err.message || err));
+  } finally {
+    isQueueingPhotos = false;
+  }
+}
+
+function snap() { if (!c.id) { toggleDrawer(true); return alert(t("alertSelectFirst")); } document.getElementById("ncam").click(); }
+function pickGal() { if (!c.id) { toggleDrawer(true); return alert(t("alertSelectFirst")); } document.getElementById("ngal").click(); }
+
+function onFiles(inp) {
+  var files = Array.prototype.slice.call(inp.files || []);
+  if (!files.length) return;
+  m(c.s ? ("Đang đóng dấu " + files.length + " ảnh...") : ("Đang nạp " + files.length + " ảnh gốc..."));
+  var idx = 0;
+  function nextFile() {
+    if (idx >= files.length) { m(""); renderReviewTray(); inp.value = ""; return; }
+    var file = files[idx];
+    if (!c.s && !c.r && file.type === "image/jpeg") {
+      var rdDirect = new FileReader();
+      rdDirect.onload = function(e) { stagedPhotos.push(e.target.result); idx++; nextFile(); };
+      rdDirect.onerror = function() { idx++; nextFile(); };
+      rdDirect.readAsDataURL(file);
       return;
     }
-    folders.forEach(function(f) {
-      var div = document.createElement("div");
-      div.className = "folder-item";
-      var safeName = f.name.replace(/'/g, "\\'");
-      div.innerHTML = '<span style="flex:1;cursor:pointer" onclick="browseFolder(\'' + f.id + '\',\'' + safeName + '\',\'' + f.url + '\')">📁 ' + f.name + '</span>' +
-                      '<button type="button" class="mini-btn blue" onclick="setF(\'' + f.id + '\',\'' + safeName + '\',\'' + f.url + '\');toggleDrawer(false)">Chọn</button>';
-      listEl.appendChild(div);
-    });
-  }).catch(function() {
-    listEl.innerHTML = '<div style="color:var(--red);font-size:13px">Lỗi tải thư mục. Kiểm tra link API!</div>';
-  });
-}
+    if (window.createImageBitmap) {
+      createImageBitmap(file).then(function(bmp) {
+        stageImage(bmp, bmp.width, bmp.height, function() { bmp.close(); idx++; nextFile(); }, 1);
+      }).catch(function() { fallbackReader(file); });
+    } else fallbackReader(file);
 
-function createNewFolder() {
-  var inp = document.getElementById("newFolderName");
-  var name = inp.value.trim();
-  if (!name) return alert("Nhập tên thư mục mới!");
-  m("⏳ Đang tạo thư mục...");
-  var url = API + "?action=createFolder&folderName=" + encodeURIComponent(name) + (currentBrowseId ? "&parentId=" + encodeURIComponent(currentBrowseId) : "");
-  fetch(url).then(function(r) { return r.json(); }).then(function(res) {
-    m("");
-    if (res && res.success && res.folder) {
-      inp.value = "";
-      setF(res.folder.id, res.folder.name, res.folder.url);
-      toggleDrawer(false);
-      m("✓ Đã tạo & chọn: " + res.folder.name);
-      setTimeout(function() { m(""); }, 2000);
-    } else {
-      alert("Lỗi tạo thư mục: " + (res.error || ""));
+    function fallbackReader(f) {
+      var rd = new FileReader();
+      rd.onload = function(e) {
+        var im = new Image();
+        im.onload = function() {
+          stageImage(im, im.width, im.height, function() { idx++; nextFile(); }, 1);
+        };
+        im.onerror = function() { idx++; nextFile(); };
+        im.src = e.target.result;
+      };
+      rd.onerror = function() { idx++; nextFile(); };
+      rd.readAsDataURL(f);
     }
-  }).catch(function() {
-    m("");
-    alert("Lỗi kết nối khi tạo thư mục!");
-  });
+  }
+  nextFile();
 }
 
 // =========================================================================
 // 7. KHỞI CHẠY ỨNG DỤNG
 // =========================================================================
 checkAuth();
-toggleGPS(true);
+applyLang();
+if (document.getElementById("cG")) document.getElementById("cG").checked = true;
+autoAddressGPS(true);
 setInterval(drawWM, 1000);
 syncOfflineQueue();
 
@@ -967,13 +1372,6 @@ if (pid) {
     else loadLv1();
   });
 } else {
-  var lastF = localStorage.getItem("last_folder");
-  if (lastF) {
-    try {
-      var parsedF = JSON.parse(lastF);
-      if (parsedF && parsedF.id) setF(parsedF.id, parsedF.name, parsedF.url);
-    } catch (e) {}
-  }
   loadLv1();
 }
 </script>
