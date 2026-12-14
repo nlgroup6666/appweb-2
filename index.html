@@ -305,7 +305,7 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
       <button type="button" id="btnManualAdd" style="flex:1;font-size:12px;background:#3a3a3c" onclick="switchManualAdd()">2. Add thủ công</button>
     </div>
     <select id="nearbyList" onchange="pickNearbyAddr()" style="display:none;background:#1c1c1e;border:1px solid #007aff;color:#32ade6;font-size:13px">
-      <option value="">-- Chọn tên tòa nhà hoặc địa chỉ lân cận --</option>
+      <option value="">-- Chọn  địa chỉ lân cận --</option>
     </select>
     <textarea id="tN" rows="3" oninput="onAddrTyping()" placeholder="Bấm '1. Vị trí GPS' hoặc nhập thủ công..."></textarea>
     <div id="addrModeHint" style="font-size:11px;color:#34c759"></div>
@@ -377,9 +377,8 @@ const dict = {
     cyanText: "Chữ Xanh Ngọc",
     getGps: "1. Vị trí GPS",
     manualAdd: "2. Add thủ công",
-    selectNearby: "-- Chọn tên tòa nhà hoặc địa chỉ lân cận --",
+    selectNearby: "-- Chọn  địa chỉ lân cận --",
     alertSelectFirst: "Chọn thư mục trước!",
-    promptDrvLink: "Gửi LINK GOOGLE DRIVE này cho khách hàng nghiệm thu:",
     errConnect: "Lỗi kết nối",
     errLogin: "Sai Tên đăng nhập hoặc Mật khẩu",
     checkingAcc: "Đang kiểm tra tài khoản...",
@@ -423,9 +422,8 @@ const dict = {
     cyanText: "Cyan Text",
     getGps: "1. Get GPS Location",
     manualAdd: "✍ 2. Manual Input",
-    selectNearby: "-- Select building name or nearby address --",
+    selectNearby: "-- Select  nearby address --",
     alertSelectFirst: "Please select a folder first!",
-    promptDrvLink: "Send this GOOGLE DRIVE LINK to the client for inspection:",
     errConnect: "Connection error",
     errLogin: "Invalid username or password",
     checkingAcc: "Checking account...",
