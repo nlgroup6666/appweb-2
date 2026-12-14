@@ -48,7 +48,7 @@ button:active{opacity:.75}
 .rev-item img{width:100%;height:100%;object-fit:cover}
 .rev-del{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:rgba(255,59,48,.95);color:#fff;font-size:11px;padding:0;display:flex;align-items:center;justify-content:center}
 .burst-overlay{position:fixed;inset:0;background:#000;z-index:80;display:none;flex-direction:column;justify-content:space-between}
-.burst-stage{position:fixed;top:52px;bottom:145px;left:0;right:0;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
+.burst-stage{position:fixed;top:52px;bottom:155px;left:0;right:0;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden;z-index:81}
 .burst-frame{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid #ffcc00;box-shadow:0 0 0 9999px rgba(0,0,0,.78)}
 .burst-frame video{width:100%;height:100%;object-fit:cover;transition:transform .2s ease}
 .burst-grid{position:absolute;inset:0;pointer-events:none;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);z-index:3}
@@ -59,7 +59,7 @@ button:active{opacity:.75}
 .burst-zoom{display:flex;justify-content:center;gap:8px;margin-bottom:8px}
 .bz-btn{width:36px;height:36px;border-radius:50%;padding:0;font-size:11px;font-weight:800;background:rgba(28,28,30,.9);border:1.5px solid rgba(255,255,255,.3);color:#fff}
 .bz-btn.active{color:#ffcc00;border-color:#ffcc00;transform:scale(1.08)}
-.burst-bot{position:fixed;bottom:0;left:0;right:0;height:145px;z-index:85;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#000}
+.burst-bot{position:fixed;bottom:0;left:0;right:0;height:155px;z-index:95;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#000}
 .burst-controls{width:100%;display:flex;justify-content:space-around;align-items:center}
 @media (orientation: landscape) {
   .burst-stage{top:44px;bottom:6px;left:max(10px,env(safe-area-inset-left));right:122px}
