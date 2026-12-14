@@ -500,7 +500,23 @@ function loadQualityPref() {
 }
 
 function m(t) { var b = document.getElementById("msg"); if (!t) { b.style.display = "none"; return; } b.innerText = t; b.style.display = "block"; }
-function toggleDrawer(forceState) { var d = document.getElementById("folderDrawer"); if (typeof forceState === "boolean") d.classList.toggle("collapsed", !forceState); else d.classList.toggle("collapsed"); }
+function toggleDrawer(forceState) {
+  var d = document.getElementById("folderDrawer");
+  var willOpen = (typeof forceState === "boolean") ? forceState : d.classList.contains("collapsed");
+
+  if (!willOpen) {
+    var s3 = document.getElementById("selLv3");
+    if (s3 && s3.selectedIndex > 0) {
+      var o = s3.options.item(s3.selectedIndex);
+      if (o && o.value && c.id !== o.value) {
+        c.curParent = o.value;
+        setF(o.value, o.text, o.getAttribute("data-u"));
+      }
+    }
+  }
+  d.classList.toggle("collapsed", !willOpen);
+}
+
 
 function drawWM() {
   var rS = document.getElementById("rS"), sC = document.getElementById("sC"), rO = document.getElementById("rO");
@@ -604,7 +620,10 @@ function renderLv3Options(list) {
   });
 }
 
+var filterTimer = null;
+
 function filterLv3() {
+  clearTimeout(filterTimer);
   var q = document.getElementById("txtFilter").value.trim().toLowerCase();
   var s3 = document.getElementById("selLv3");
   if (!q) {
@@ -615,28 +634,60 @@ function filterLv3() {
 
   var isNum = /^\d+$/.test(q);
   var targetNum = isNum ? String(parseInt(q, 10)) : "";
-  var numRegex = isNum ? new RegExp("(?:^|\\D)0*" + targetNum + "(?:\\D|$)") : null;
+  var filtered = new Array();
 
-  var filtered = (c.lv3List || []).filter(function(f) {
-    var name = (f.name || "").trim().toLowerCase();
-    if (isNum) {
-      return numRegex.test(name);
+  if (isNum) {
+    var startRegex = new RegExp("^0*" + targetNum + "(?:\\D|$)");
+    filtered = (c.lv3List || new Array()).filter(function(f) {
+      return startRegex.test((f.name || "").trim().toLowerCase());
+    });
+
+    if (filtered.length === 0) {
+      var wordRegex = new RegExp("(?:^|\\D)0*" + targetNum + "(?:\\D|$)");
+      filtered = (c.lv3List || new Array()).filter(function(f) {
+        return wordRegex.test((f.name || "").trim().toLowerCase());
+      });
     }
-    return name.indexOf(q) > -1;
-  });
+
+    if (filtered.length === 0) {
+      filtered = (c.lv3List || new Array()).filter(function(f) {
+        return (f.name || "").toLowerCase().indexOf(q) > -1;
+      });
+    }
+  } else {
+    filtered = (c.lv3List || new Array()).filter(function(f) {
+      return (f.name || "").toLowerCase().indexOf(q) > -1;
+    });
+  }
 
   renderLv3Options(filtered);
   s3.size = 1;
+
   if (filtered.length > 0) {
-    s3.selectedIndex = 1; // Hiển thị sẵn điểm đầu tiên khớp số để bạn bấm chọn ngay
+    s3.selectedIndex = 1;
+    var topMatch = filtered.at(0);
+    c.curParent = topMatch.id;
+    setF(topMatch.id, topMatch.name, topMatch.url);
+
+    var delay = (filtered.length === 1) ? 600 : 1200;
+    filterTimer = setTimeout(function() {
+      var inp = document.getElementById("txtFilter");
+      if (inp) inp.blur();
+      toggleDrawer(false);
+    }, delay);
   }
 }
 
 function pickLv3() {
+  clearTimeout(filterTimer);
   var s3 = document.getElementById("selLv3");
   s3.size = 1;
   var o = s3.options.item(s3.selectedIndex);
-  if (o && o.value) { c.curParent = o.value; setF(o.value, o.text, o.getAttribute("data-u")); toggleDrawer(false); }
+  if (o && o.value) {
+    c.curParent = o.value;
+    setF(o.value, o.text, o.getAttribute("data-u"));
+    toggleDrawer(false);
+  }
 }
 
 function mkFolder() {
