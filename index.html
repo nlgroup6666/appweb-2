@@ -927,7 +927,7 @@ async function syncOfflineQueue() {
 
           var rem = total - doneCount;
           if (rem > 0) {
-            m( + rem );
+             m( + total / + rem );
           } else {
             m("✓ Đã lưu xong " + total + "/" + total + "!");
           }
