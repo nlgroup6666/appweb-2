@@ -6,213 +6,181 @@
   <title>Note Group - Camera Nghiệm Thu</title>
   <style>
     :root {
-      --bg-dark: #0f172a;
-      --bg-panel: #1e293b;
-      --accent: #f59e0b;
-      --primary: #3b82f6;
-      --success: #10b981;
-      --danger: #ef4444;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
+      --accent: #ffcc00;
+      --green: #34c759;
+      --blue: #0a84ff;
+      --red: #ff3b30;
+      --panel: rgba(28, 28, 30, 0.94);
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg-dark);
-      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: #000;
+      color: #fff;
       height: 100dvh;
-      display: flex;
-      flex-direction: column;
       overflow: hidden;
+      user-select: none;
     }
 
-    /* Header */
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 12px;
-      background: var(--bg-panel);
-      border-bottom: 1px solid #334155;
-      font-size: 14px;
-      z-index: 20;
+    /* Top Header */
+    .top-hud {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+      padding: max(10px, env(safe-area-inset-top)) 12px 10px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.88) 65%, rgba(0,0,0,0));
+      display: flex; flex-direction: column; gap: 8px;
     }
-    .header-left { display: flex; align-items: center; gap: 8px; font-weight: 700; }
-    .header-right { display: flex; align-items: center; gap: 8px; }
-    .badge-btn {
-      background: #334155; color: #fff; border: none; padding: 5px 10px;
-      border-radius: 6px; font-size: 12px; cursor: pointer;
+    .top-bar { display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 6px; }
+    .pill {
+      background: rgba(44,44,46,0.9); border: 1px solid rgba(255,255,255,0.18);
+      color: #fff; padding: 5px 10px; border-radius: 14px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
-    .badge-btn.active { background: var(--accent); color: #000; font-weight: 600; }
+    .pill.accent { background: var(--accent); color: #000; border-color: var(--accent); }
 
-    /* Folder Selection Drawer */
-    .folder-panel {
-      background: var(--bg-panel);
-      padding: 8px 12px;
-      border-bottom: 1px solid #334155;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      z-index: 15;
+    /* Folder Bar */
+    .folder-box {
+      background: var(--panel); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 8px 10px;
     }
-    .folder-panel.collapsed .folder-selectors { display: none; }
-    .folder-header {
-      display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+    .folder-toggle {
+      display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; cursor: pointer;
     }
-    .folder-selectors { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .folder-selectors select, .folder-selectors input {
-      width: 100%; padding: 7px; border-radius: 6px; border: 1px solid #475569;
-      background: #0f172a; color: #fff; font-size: 12px;
+    .folder-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;
     }
-    .folder-row-full { grid-column: span 2; display: flex; gap: 6px; }
+    .folder-box.collapsed .folder-grid { display: none; }
+    .folder-grid select {
+      width: 100%; background: #1c1c1e; color: #fff; border: 1px solid #3a3a3c;
+      padding: 7px 8px; border-radius: 8px; font-size: 12px;
+    }
+    .folder-full { grid-column: span 2; display: flex; gap: 6px; }
 
     /* Camera Viewport */
-    .camera-wrapper {
-      flex: 1;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #000;
-      overflow: hidden;
+    .stage {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #000;
     }
-    .camera-viewport {
-      position: relative;
-      width: 100%;
-      max-height: 100%;
-      overflow: hidden;
-      background: #000;
+    .cam-frame {
+      position: relative; width: 100%; max-height: 100%; overflow: hidden; background: #000;
       transition: aspect-ratio 0.2s ease;
     }
-    .camera-viewport.ratio-4-3 { aspect-ratio: 3 / 4; }
-    .camera-viewport.ratio-16-9 { aspect-ratio: 9 / 16; }
+    .cam-frame.ratio-4-3 { aspect-ratio: 3 / 4; }
+    .cam-frame.ratio-16-9 { aspect-ratio: 9 / 16; }
 
     @media (orientation: landscape) {
-      .camera-viewport.ratio-4-3 { aspect-ratio: 4 / 3; height: 100%; width: auto; }
-      .camera-viewport.ratio-16-9 { aspect-ratio: 16 / 9; height: 100%; width: auto; }
+      .cam-frame.ratio-4-3 { aspect-ratio: 4 / 3; height: 100%; width: auto; }
+      .cam-frame.ratio-16-9 { aspect-ratio: 16 / 9; height: 100%; width: auto; }
     }
 
-    video#cameraFeed {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+    video#camVideo { width: 100%; height: 100%; object-fit: cover; }
 
-    /* Live Stamp Overlay Preview */
-    .stamp-preview {
-      position: absolute;
-      pointer-events: none;
-      padding: 10px;
-      font-weight: bold;
-      text-shadow: 1px 1px 3px rgba(0,0,0,0.9);
-      line-height: 1.35;
-      max-width: 90%;
-      z-index: 5;
+    /* Live Stamp Overlay */
+    .stamp-overlay {
+      position: absolute; pointer-events: none; padding: 10px; font-weight: 700;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.95); line-height: 1.35; max-width: 92%; z-index: 10;
     }
-    .pos-bottom-left { bottom: 8px; left: 8px; text-align: left; }
-    .pos-bottom-right { bottom: 8px; right: 8px; text-align: right; }
-    .pos-top-left { top: 8px; left: 8px; text-align: left; }
-    .pos-top-right { top: 8px; right: 8px; text-align: right; }
+    .pos-bl { bottom: 10px; left: 10px; text-align: left; }
+    .pos-br { bottom: 10px; right: 10px; text-align: right; }
+    .pos-tl { top: 10px; left: 10px; text-align: left; }
+    .pos-tr { top: 10px; right: 10px; text-align: right; }
 
-    /* Zoom Controls */
-    .zoom-bar {
-      position: absolute;
-      bottom: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 6px;
-      background: rgba(15, 23, 42, 0.7);
-      padding: 4px 8px;
-      border-radius: 20px;
-      z-index: 10;
+    /* Zoom Pills */
+    .zoom-row {
+      display: flex; justify-content: center; gap: 6px; margin-bottom: 2px;
     }
-    .zoom-btn {
-      background: transparent; border: none; color: #fff; font-size: 11px;
-      padding: 4px 7px; border-radius: 12px; cursor: pointer;
+    .z-btn {
+      background: rgba(44,44,46,0.85); border: 1px solid rgba(255,255,255,0.15);
+      color: #fff; font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 12px; cursor: pointer;
     }
-    .zoom-btn.active { background: var(--accent); color: #000; font-weight: bold; }
+    .z-btn.active { background: var(--accent); color: #000; }
 
-    /* Action & Sync Bar */
-    .action-bar {
-      background: var(--bg-panel);
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      border-top: 1px solid #334155;
-      z-index: 20;
+    /* Bottom HUD (Chuẩn giao diện gốc của bạn) */
+    .bottom-hud {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      padding: 10px 12px max(18px, env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(0,0,0,0.94) 68%, rgba(0,0,0,0));
+      display: flex; flex-direction: column; gap: 9px;
     }
-    .sync-controls {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
+    .quick-links { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+    .link-chip {
+      background: rgba(44,44,46,0.92); backdrop-filter: blur(8px); color: #fff;
+      padding: 6px 10px; border-radius: 16px; font-size: 11px; font-weight: 600;
+      border: 1px solid rgba(255,255,255,0.16); cursor: pointer;
     }
-    .btn {
-      border: none; border-radius: 8px; padding: 8px 10px; font-size: 12px;
-      font-weight: 600; cursor: pointer; display: inline-flex; align-items: center;
-      justify-content: center; gap: 4px; white-space: nowrap; color: #fff;
-    }
-    .btn-primary { background: var(--primary); flex: 1; }
-    .btn-success { background: var(--success); flex: 1.4; font-size: 13px; }
-    .btn-danger { background: var(--danger); }
-    .btn-secondary { background: #334155; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .link-chip.save-btn { background: var(--green); color: #000; border-color: var(--green); font-weight: 700; }
+    .link-chip.danger-btn { background: rgba(255,59,48,0.85); border-color: var(--red); }
+    .link-chip:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* Shutter Row */
-    .shutter-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 4px 12px 10px;
+    .controls-row {
+      display: flex; justify-content: space-between; align-items: center; padding: 0 14px;
     }
-    .shutter-btn {
-      width: 66px; height: 66px; border-radius: 50%;
-      background: #fff; border: 4px solid var(--accent);
-      cursor: pointer; position: relative;
-      box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+    .thumb {
+      position: relative; width: 52px; height: 52px; border-radius: 12px;
+      background: #2c2c2e; border: 1.5px solid rgba(255,255,255,0.4);
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+      font-size: 10px; text-align: center; cursor: pointer;
     }
-    .shutter-btn:active { transform: scale(0.92); }
-    .thumb-preview {
-      width: 48px; height: 48px; border-radius: 8px;
-      background: #0f172a; border: 1px solid #475569;
-      overflow: hidden; position: relative; cursor: pointer;
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .badge {
+      position: absolute; top: 2px; right: 2px; background: var(--green);
+      color: #000; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 8px; display: none;
     }
-    .thumb-preview img { width: 100%; height: 100%; object-fit: cover; }
-    .thumb-count {
-      position: absolute; top: 0; right: 0; background: var(--accent);
-      color: #000; font-size: 10px; font-weight: bold; padding: 1px 4px; border-bottom-left-radius: 6px;
+    .shutter {
+      width: 76px; height: 76px; border-radius: 50%; border: 4px solid #fff;
+      background: transparent; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
+    .shutter-inner {
+      width: 62px; height: 62px; border-radius: 50%; background: #fff; transition: transform 0.1s;
+    }
+    .shutter:active .shutter-inner { transform: scale(0.9); }
 
     /* Progress Bar */
-    .progress-wrap {
-      width: 100%; height: 4px; background: #0f172a; border-radius: 2px; overflow: hidden; display: none;
+    .sync-progress {
+      width: 100%; height: 3px; background: rgba(255,255,255,0.15); border-radius: 2px; overflow: hidden; display: none;
     }
-    .progress-bar {
-      height: 100%; width: 0%; background: var(--success); transition: width 0.2s ease;
+    .sync-progress-fill { height: 100%; width: 0%; background: var(--green); transition: width 0.2s; }
+
+    /* Modals (Settings & Gallery) */
+    .sheet-modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.86); z-index: 50;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .sheet-modal.open { display: flex; }
+    .sheet-body {
+      background: #1c1c1e; width: 100%; max-width: 500px; max-height: 86dvh;
+      border-top-left-radius: 18px; border-top-right-radius: 18px;
+      padding: 16px 16px max(24px, env(safe-area-inset-bottom));
+      overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 13px;
+    }
+    .sec-card {
+      background: #2c2c2e; border-radius: 12px; padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .sec-card select, .sec-card input[type="text"], .sec-card input[type="email"] {
+      background: #1c1c1e; color: #fff; border: 1px solid #48484a; padding: 7px 8px; border-radius: 8px; font-size: 12px;
     }
 
-    /* Settings Modal */
-    .modal {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
-      display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    /* Fullscreen Gallery Review */
+    .review-modal {
+      position: fixed; inset: 0; background: #000; z-index: 60;
+      display: none; flex-direction: column; padding: max(12px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
     }
-    .modal.open { display: flex; }
-    .modal-content {
-      background: var(--bg-panel); width: 100%; max-width: 440px;
-      border-radius: 12px; padding: 16px; max-height: 85dvh; overflow-y: auto;
-      display: flex; flex-direction: column; gap: 12px; font-size: 13px;
+    .review-modal.open { display: flex; }
+    .review-stage {
+      flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; margin: 8px 0;
     }
-    .setting-group { display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid #334155; padding-bottom: 10px; }
-    .setting-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .setting-row select, .setting-row input[type="text"] {
-      background: #0f172a; color: #fff; border: 1px solid #475569; padding: 6px; border-radius: 6px;
+    .review-stage img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .rev-nav {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      background: rgba(44,44,46,0.85); color: #fff; border: 1px solid rgba(255,255,255,0.2);
+      width: 40px; height: 40px; border-radius: 50%; font-size: 16px; cursor: pointer;
     }
+
+    /* Toast */
     .toast {
-      position: fixed; top: 56px; left: 50%; transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.95); border: 1px solid var(--accent);
-      color: #fff; padding: 8px 14px; border-radius: 20px; font-size: 12px;
+      position: fixed; top: 58px; left: 50%; transform: translateX(-50%);
+      background: rgba(28,28,30,0.96); border: 1px solid var(--accent); color: #fff;
+      padding: 8px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
       z-index: 100; display: none; white-space: nowrap;
     }
   </style>
@@ -221,616 +189,973 @@
 
   <div id="toast" class="toast"></div>
 
-  <!-- Header -->
-  <div class="header">
-    <div class="header-left">
-      <span>Note Group</span>
-      <button id="btnRatio" class="badge-btn active" onclick="toggleAspectRatio()">4:3</button>
-      <button id="btnQualityBadge" class="badge-btn" onclick="openSettings()">1920px</button>
+  <!-- Top HUD -->
+  <div class="top-hud">
+    <div class="top-bar">
+      <div class="brand">
+        <span>Note Group</span>
+        <button id="btnRatio" class="pill accent" onclick="toggleRatio()">4:3</button>
+        <button id="btnResBadge" class="pill" onclick="openSettings()">1920px</button>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="pill" onclick="openSettings()">⚙ Cài đặt & Phân quyền</button>
+      </div>
     </div>
-    <div class="header-right">
-      <button class="badge-btn" onclick="openSettings()">⚙ Cài đặt</button>
-    </div>
-  </div>
 
-  <!-- Folder Selector -->
-  <div id="folderPanel" class="folder-panel">
-    <div class="folder-header">
-      <span>📁 <strong>Thư mục lưu trữ</strong></span>
-      <button class="badge-btn" onclick="document.getElementById('folderPanel').classList.toggle('collapsed')">Thu gọn ▾</button>
-    </div>
-    <div class="folder-selectors">
-      <select id="selCustomer"><option value="">1. Chọn Khách Hàng...</option><option value="KH_A">Khách hàng A</option><option value="KH_B">Khách hàng B</option></select>
-      <select id="selQcType"><option value="">2. Lên QC / Hạ QC...</option><option value="Len_QC">Lên QC</option><option value="Ha_QC">Hạ QC</option></select>
-      <div class="folder-row-full">
-        <select id="selPoint"><option value="">3. Chọn Điểm Chụp...</option><option value="Diem_01">Điểm 01 - Mặt tiền</option><option value="Diem_02">Điểm 02 - Hộp đèn</option></select>
-        <button class="btn btn-secondary" onclick="createNewPoint()">+ Tạo</button>
+    <!-- Folder Picker (3 cấp trực tiếp từ Google Drive) -->
+    <div id="folderBox" class="folder-box">
+      <div class="folder-toggle" onclick="document.getElementById('folderBox').classList.toggle('collapsed')">
+        <span id="folderSummaryText">📁 Chạm chọn Folder ▾</span>
+        <span style="color:var(--accent); font-size:11px;">Thu gọn ▲</span>
+      </div>
+      <div class="folder-grid" onclick="event.stopPropagation()">
+        <select id="selCus" onchange="onSelectCustomer()">
+          <option value="">1. Chọn Khách Hàng...</option>
+        </select>
+        <select id="selQc" onchange="onSelectQc()">
+          <option value="">2. Chọn Lên QC / Hạ QC...</option>
+        </select>
+        <div class="folder-full">
+          <select id="selPoint" onchange="onSelectPoint()">
+            <option value="">3. Chọn Điểm Chụp...</option>
+          </select>
+          <button class="pill" onclick="createNewFolderPrompt()">+ Tạo</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Camera Viewport -->
-  <div class="camera-wrapper">
-    <div id="cameraViewport" class="camera-viewport ratio-4-3">
-      <video id="cameraFeed" autoplay playsinline muted></video>
-      <div id="liveStamp" class="stamp-preview pos-bottom-left" style="font-size: 14px; color: #FFFFFF;">
-        <div id="stampAddress">Đang lấy địa chỉ...</div>
-        <div id="stampGps">GPS: --, --</div>
-        <div id="stampTime">--/--/---- --:--:--</div>
+  <!-- Camera Stage -->
+  <div class="stage">
+    <div id="camFrame" class="cam-frame ratio-4-3">
+      <video id="camVideo" autoplay playsinline muted></video>
+      <div id="liveStamp" class="stamp-overlay pos-bl" style="font-size: 14px; color: #FFFFFF;">
+        <div id="stAddr">Đang định vị địa chỉ...</div>
+        <div id="stGps">GPS: --, --</div>
+        <div id="stTime">--/--/---- --:--:--</div>
       </div>
-    </div>
-
-    <div class="zoom-bar">
-      <button class="zoom-btn active" onclick="setZoom(1, this)">1x</button>
-      <button class="zoom-btn" onclick="setZoom(2, this)">2x</button>
-      <button class="zoom-btn" onclick="setZoom(3, this)">3x</button>
     </div>
   </div>
 
-  <!-- Action & Upload Bar -->
-  <div class="action-bar">
-    <div class="progress-wrap" id="progressWrap">
-      <div class="progress-bar" id="progressBar"></div>
+  <!-- Bottom HUD -->
+  <div class="bottom-hud">
+    <div class="sync-progress" id="syncProgress">
+      <div class="sync-progress-fill" id="syncProgressFill"></div>
     </div>
 
-    <div class="sync-controls">
-      <button id="btnUploadDrive" class="btn btn-success" onclick="startParallelUpload()">
-    <div class="sync-controls">
-      <button id="btnUploadDrive" class="btn btn-success" onclick="startParallelUpload()">
-        ☁ Lưu Drive (<span id="queueCount">0</span>)
+    <div class="zoom-row">
+      <button class="z-btn" onclick="applyZoom(0.5, this)">0.5x</button>
+      <button class="z-btn active" onclick="applyZoom(1, this)">1x</button>
+      <button class="z-btn" onclick="applyZoom(2, this)">2x</button>
+      <button class="z-btn" onclick="applyZoom(3, this)">3x</button>
+      <button class="z-btn" onclick="applyZoom(5, this)">5x</button>
+    </div>
+
+    <div class="quick-links">
+      <button id="btnSaveDrive" class="link-chip save-btn" onclick="startFastUpload()">
+        ⚡ Lưu Drive (<span id="pendingCount">0</span>)
       </button>
-      <button class="btn btn-primary" onclick="startParallelUpload()">🔄 Đồng bộ</button>
-      <button class="btn btn-danger" onclick="clearStuckQueue()">🗑 Xóa kẹt</button>
+      <button class="link-chip" onclick="document.getElementById('galleryPicker').click()">🖼 Thư viện</button>
+      <button class="link-chip" onclick="openCurrentDriveLink()">🔗 Link Drive</button>
+      <button class="link-chip" onclick="startFastUpload()">🔄 Đồng bộ</button>
+      <button class="link-chip danger-btn" onclick="clearStuckUploads()">🗑 Xóa kẹt</button>
     </div>
 
-    <!-- Shutter Row -->
-    <div class="shutter-row">
-      <div class="thumb-preview" onclick="openGalleryModal()">
-        <img id="lastThumbImg" src="" alt="Preview" style="display:none;" />
-        <span id="thumbBadge" class="thumb-count">0</span>
+    <input type="file" id="galleryPicker" accept="image/*" multiple style="display:none;" onchange="handleGallerySelect(event)" />
+
+    <div class="controls-row">
+      <div class="thumb" onclick="openReviewModal()" title="Xem lại & Xóa từng ảnh">
+        <span id="thumbPlaceholder">Xem lại<br/>0 ảnh</span>
+        <img id="thumbImg" src="" alt="Preview" style="display:none;" />
+        <span id="thumbBadge" class="badge">0</span>
       </div>
 
-      <button class="shutter-btn" onclick="capturePhoto()" aria-label="Chụp ảnh"></button>
+      <button class="shutter" onclick="takePhoto()" aria-label="Chụp ảnh">
+        <div class="shutter-inner"></div>
+      </button>
 
-      <button class="btn btn-secondary" onclick="switchCamera()">🔄 Đổi Cam</button>
+      <button class="pill" onclick="flipCamera()" style="padding:10px 12px;">🔄 Đổi Cam</button>
     </div>
   </div>
 
-  <!-- Settings Modal -->
-  <div id="settingsModal" class="modal">
-    <div class="modal-content">
-      <div class="setting-row">
-        <strong>⚙ Cài đặt & Chất lượng ảnh</strong>
-        <button class="badge-btn" onclick="closeSettings()">Đóng ✕</button>
+  <!-- Settings & Permissions Modal -->
+  <div id="settingsModal" class="sheet-modal">
+    <div class="sheet-body">
+      <div class="row-between">
+        <strong>⚙ Cài đặt & Phân quyền</strong>
+        <div style="display:flex; gap:6px;">
+          <button class="pill" onclick="openCurrentDriveLink()">📷 Link Chụp Xong</button>
+          <button class="pill accent" onclick="closeSettings()">Xong ✓</button>
+        </div>
       </div>
 
-      <div class="setting-group">
-        <div class="setting-row">
-          <label>Độ phân giải xuất:</label>
-          <select id="imageQualityMode" onchange="updateQualityBadge()">
-            <option value="1920" selected>Nhanh (1920px - Khuyên dùng)</option>
+      <div class="sec-card">
+        <div class="row-between">
+          <span>Độ phân giải ảnh:</span>
+          <select id="qualityMode" onchange="updateResBadge()">
+            <option value="1920" selected>Nhanh (1920px - Chuẩn nét)</option>
             <option value="original">Ảnh gốc (Giữ nguyên camera)</option>
           </select>
         </div>
-
-        <div class="setting-row">
-          <label>Tỷ lệ khung hình:</label>
-          <select id="aspectRatioSelect" onchange="syncAspectRatioFromSelect()">
-            <option value="4:3" selected>4:3 (Chuẩn nghiệm thu)</option>
+        <div class="row-between">
+          <span>Tỷ lệ khung hình:</span>
+          <select id="ratioSelect" onchange="syncRatioFromSelect()">
+            <option value="4:3" selected>4:3 (1920x1440px)</option>
             <option value="16:9">16:9 (1920x1080px)</option>
           </select>
         </div>
+        <label style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+          <input type="checkbox" id="chkAutoSaveSafari" /> Tự tải file về Safari
+        </label>
       </div>
 
-      <div class="setting-group">
-        <div class="setting-row">
-          <label>Vị trí Stamp:</label>
-          <select id="stampPosition" onchange="updateLiveStampStyle()">
-            <option value="bottom-left" selected>Dưới Trái</option>
-            <option value="bottom-right">Dưới Phải</option>
-            <option value="top-left">Trên Trái</option>
-            <option value="top-right">Trên Phải</option>
+      <div class="sec-card">
+        <div class="row-between">
+          <span>Vị trí Stamp:</span>
+          <select id="stampPos" onchange="refreshLiveStamp()">
+            <option value="bl" selected>Dưới Trái</option>
+            <option value="br">Dưới Phải</option>
+            <option value="tl">Trên Trái</option>
+            <option value="tr">Trên Phải</option>
           </select>
         </div>
-
-        <div class="setting-row">
-          <label>Cỡ chữ (<span id="fontSizeVal">14</span>px):</label>
-          <input type="range" id="stampFontSize" min="10" max="28" value="14" oninput="updateLiveStampStyle()" />
+        <div class="row-between">
+          <span>Cỡ chữ: <strong id="lblFontSize">14</strong> px</span>
+          <input type="range" id="rngFontSize" min="10" max="28" value="14" oninput="refreshLiveStamp()" />
         </div>
-
-        <div class="setting-row">
-          <label>Màu chữ:</label>
-          <select id="stampColor" onchange="updateLiveStampStyle()">
+        <div class="row-between">
+          <span>Màu chữ:</span>
+          <select id="selColor" onchange="refreshLiveStamp()">
             <option value="#FFFFFF" selected>Chữ Trắng</option>
             <option value="#FACC15">Chữ Vàng</option>
             <option value="#2DD4BF">Chữ Xanh Ngọc</option>
           </select>
         </div>
-
-        <div class="setting-row">
-          <label>Độ mờ (<span id="opacityVal">100</span>%):</label>
-          <input type="range" id="stampOpacity" min="30" max="100" value="100" oninput="updateLiveStampStyle()" />
+        <div class="row-between">
+          <span>Độ mờ: <strong id="lblOpacity">100</strong>%</span>
+          <input type="range" id="rngOpacity" min="30" max="100" value="100" oninput="refreshLiveStamp()" />
+        </div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:4px;">
+          <label><input type="checkbox" id="chkDate" checked /> Ngày & Giờ</label>
+          <label><input type="checkbox" id="chkGps" checked /> Tọa độ GPS</label>
+          <label><input type="checkbox" id="chkAddr" checked /> Địa chỉ</label>
         </div>
       </div>
 
-      <div class="setting-group" style="border-bottom:none;">
-        <label><input type="checkbox" id="chkDate" checked /> Hiện Ngày & Giờ</label>
-        <label><input type="checkbox" id="chkGps" checked /> Hiện Tọa độ GPS</label>
-        <label><input type="checkbox" id="chkAddress" checked /> Hiện Địa chỉ</label>
-        <input type="text" id="manualAddress" placeholder="Nhập địa chỉ thủ công (nếu cần)..." style="width:100%; padding:7px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#fff; margin-top:4px;" />
+      <div class="sec-card">
+        <div class="row-between">
+          <strong>📍 Địa chỉ đóng dấu</strong>
+          <button class="pill" onclick="refreshGpsAddress(true)">↻ Lấy lại GPS</button>
+        </div>
+        <select id="selNearbyAddr" onchange="onSelectNearbyAddr()">
+          <option value="">-- Chọn tên tòa nhà hoặc địa chỉ lân cận --</option>
+        </select>
+        <input type="text" id="txtManualAddr" placeholder="Hoặc nhập địa chỉ thủ công tại đây..." oninput="refreshLiveStamp()" />
+      </div>
+
+      <div class="sec-card">
+        <strong>🔐 Phân quyền Folder Drive</strong>
+        <span id="permFolderStatus" style="font-size:12px; color:#94a3b8;">Chưa chọn Folder để phân quyền</span>
+        <div id="permUserList" style="display:flex; flex-direction:column; gap:4px;"></div>
+        <div style="display:flex; gap:6px; margin-top:4px;">
+          <input type="email" id="txtPermEmail" placeholder="Nhập Email cần cấp quyền..." style="flex:1;" />
+          <select id="selPermRole">
+            <option value="editor">Thợ (Editor)</option>
+            <option value="viewer">Xem (Viewer)</option>
+          </select>
+        </div>
+        <button class="pill accent" style="width:100%; padding:8px;" onclick="grantFolderPermission()">+ Cấp quyền Email này</button>
       </div>
     </div>
   </div>
 
+  <!-- Fullscreen Gallery Review Modal -->
+  <div id="reviewModal" class="review-modal">
+    <div class="row-between">
+      <strong>🖼 Xem lại (<span id="revIndexText">0 / 0</span>)</strong>
+      <button class="pill" onclick="closeReviewModal()">Đóng ✕</button>
+    </div>
+
+    <div class="review-stage">
+      <button class="rev-nav" style="left:10px;" onclick="stepReview(-1)">◀</button>
+      <img id="revImg" src="" alt="Xem trước ảnh" />
+      <button class="rev-nav" style="right:10px;" onclick="stepReview(1)">▶</button>
+    </div>
+
+    <div id="revMeta" style="text-align:center; font-size:12px; color:#94a3b8; margin-bottom:10px;">--</div>
+
+    <div style="display:flex; gap:10px;">
+      <button class="link-chip danger-btn" style="flex:1; padding:10px;" onclick="deleteCurrentReviewItem()">🗑 Xóa ảnh này</button>
+      <button class="link-chip save-btn" style="flex:1.5; padding:10px;" onclick="closeReviewModal(); startFastUpload();">⚡ Lưu Drive tất cả</button>
+    </div>
+  </div>
+
   <script>
-    // ==========================================
-    // 1. CẤU HÌNH API & TRẠNG THÁI HỆ THỐNG
-    // ==========================================
-    const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbx4iIjeCWNeguaCPmdSli3a__9fKDf1iiGdvM3WiOdLktVZEtAlvjL34Q997x3raT8E/exec"; // <-- THAY URL WEB APP CỦA BẠN VÀO ĐÂY
+    // ========================================================
+    // 1. CẤU HÌNH KẾT NỐI GOOGLE APPS SCRIPT (Code.gs của bạn)
+    // ========================================================
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbxdLpaYyszCdqLOycD5mwmZVuXmWmP6QITmGNHu3n8NDmTQlAdHwdOFWfe-MO9Nfbs8iw/exec"; // <-- DÁN URL WEB APP CỦA BẠN VÀO ĐÂY
 
-    let currentStream = null;
-    let facingMode = "environment";
-    let currentAspectRatio = "4:3";
-    let currentGpsText = "10.77690, 106.70090";
-    let currentAddressText = "TP. Hồ Chí Minh, Việt Nam";
-    let isUploading = false;
-    let abortControllers = new Map();
+    let stream = null;
+    let facing = "environment";
+    let ratioMode = "4:3";
+    let gpsCoordStr = "";
+    let currentAddrStr = "Đang lấy vị trí...";
+    let activeFolder = null;
+    let isSyncing = false;
+    let activeAbortList = [];
 
-    // ==========================================
-    // 2. INDEXED-DB LƯU TRỮ ẢNH OFFLINE SIÊU NHẸ RAM
-    // ==========================================
-    const DB_NAME = "NoteGroupPhotoDB";
-    const STORE_NAME = "pendingPhotos";
-    let dbInstance = null;
+    // ========================================================
+    // 2. INDEXED-DB LƯU TRỮ ẢNH SIÊU NHẸ RAM CHO SAFARI iOS
+    // ========================================================
+    const DB_NAME = "NoteGroup_Queue_DB";
+    const STORE = "photos";
+    let db = null;
 
-    function initDB() {
+    function openDB() {
       return new Promise((resolve, reject) => {
         const req = indexedDB.open(DB_NAME, 1);
         req.onupgradeneeded = (e) => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains(STORE_NAME)) {
-            db.createObjectStore(STORE_NAME, { keyPath: "id" });
-          }
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: "id" });
         };
-        req.onsuccess = (e) => { dbInstance = e.target.result; resolve(dbInstance); };
+        req.onsuccess = (e) => { db = e.target.result; resolve(db); };
         req.onerror = (e) => reject(e.target.error);
       });
     }
 
-    async function savePhotoToDB(photoRecord) {
-      if (!dbInstance) await initDB();
-      return new Promise((resolve, reject) => {
-        const tx = dbInstance.transaction(STORE_NAME, "readwrite");
-        tx.objectStore(STORE_NAME).put(photoRecord);
-        tx.oncomplete = () => resolve();
-        tx.onerror = (e) => reject(e.target.error);
+    async function dbPut(item) {
+      if (!db) await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(STORE, "readwrite");
+        tx.objectStore(STORE).put(item);
+        tx.oncomplete = () => res();
+        tx.onerror = (e) => rej(e.target.error);
       });
     }
 
-    async function getAllPendingPhotos() {
-      if (!dbInstance) await initDB();
-      return new Promise((resolve, reject) => {
-        const tx = dbInstance.transaction(STORE_NAME, "readonly");
-        const req = tx.objectStore(STORE_NAME).getAll();
-        req.onsuccess = () => resolve(req.result || []);
-        req.onerror = (e) => reject(e.target.error);
+    async function dbGetAll() {
+      if (!db) await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(STORE, "readonly");
+        const req = tx.objectStore(STORE).getAll();
+        req.onsuccess = () => res(req.result || []);
+        req.onerror = (e) => rej(e.target.error);
       });
     }
 
-    async function deletePhotoFromDB(id) {
-      if (!dbInstance) await initDB();
-      return new Promise((resolve, reject) => {
-        const tx = dbInstance.transaction(STORE_NAME, "readwrite");
-        tx.objectStore(STORE_NAME).delete(id);
-        tx.oncomplete = () => resolve();
-        tx.onerror = (e) => reject(e.target.error);
+    async function dbDelete(id) {
+      if (!db) await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(STORE, "readwrite");
+        tx.objectStore(STORE).delete(id);
+        tx.oncomplete = () => res();
+        tx.onerror = (e) => rej(e.target.error);
       });
     }
 
-    async function refreshQueueUI() {
-      const items = await getAllPendingPhotos();
-      document.getElementById("queueCount").textContent = items.length;
-      document.getElementById("thumbBadge").textContent = items.length;
+    async function syncQueueCounters() {
+      const list = await dbGetAll();
+      document.getElementById("pendingCount").textContent = list.length;
+      const badge = document.getElementById("thumbBadge");
+      const img = document.getElementById("thumbImg");
+      const ph = document.getElementById("thumbPlaceholder");
 
-      const thumbImg = document.getElementById("lastThumbImg");
-      if (items.length > 0) {
-        const latest = items[items.length - 1];
-        if (thumbImg.dataset.url) URL.revokeObjectURL(thumbImg.dataset.url);
-        const url = URL.createObjectURL(latest.blob);
-        thumbImg.src = url;
-        thumbImg.dataset.url = url;
-        thumbImg.style.display = "block";
+      if (list.length > 0) {
+        badge.style.display = "block";
+        badge.textContent = list.length;
+        ph.style.display = "none";
+        const last = list[list.length - 1];
+        if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
+        const u = URL.createObjectURL(last.blob);
+        img.src = u;
+        img.dataset.url = u;
+        img.style.display = "block";
       } else {
-        thumbImg.style.display = "none";
+        badge.style.display = "none";
+        img.style.display = "none";
+        ph.style.display = "block";
+        ph.innerHTML = "Xem lại<br/>0 ảnh";
       }
     }
 
-    // ==========================================
-    // 3. CAMERA & TỶ LỆ KHUNG HÌNH (4:3 / 16:9)
-    // ==========================================
-    async function startCamera() {
-      if (currentStream) {
-        currentStream.getTracks().forEach(t => t.stop());
+    // ========================================================
+    // 3. QUẢN LÝ CÂY THƯ MỤC 3 CẤP TRỰC TIẾP TỪ GOOGLE DRIVE
+    // ========================================================
+    async function fetchSubFolders(parentId = "") {
+      const url = parentId
+        ? `${GAS_URL}?action=listFolders&parentId=${encodeURIComponent(parentId)}`
+        : `${GAS_URL}?action=listFolders`;
+      const res = await fetch(url);
+      return await res.json();
+    }
+
+    async function loadRootCustomers() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const directFolderId = urlParams.get("folderId");
+      if (directFolderId) {
+        try {
+          const res = await fetch(`${GAS_URL}?action=getFolder&folderId=${encodeURIComponent(directFolderId)}`);
+          const info = await res.json();
+          if (info && info.id) {
+            setActiveFolder(info);
+            showToast("📂 Đã mở thư mục từ Link Chụp!");
+          }
+        } catch (e) {}
       }
+
       try {
-        const constraints = {
-          video: {
-            facingMode: facingMode,
-            width: { ideal: 3840 },
-            height: { ideal: 2160 }
-          },
-          audio: false
-        };
-        currentStream = await navigator.mediaDevices.getUserMedia(constraints);
-        const video = document.getElementById("cameraFeed");
-        video.srcObject = currentStream;
-      } catch (err) {
-        showToast("Không thể mở camera: " + err.message);
+        const list = await fetchSubFolders("");
+        const sel = document.getElementById("selCus");
+        sel.innerHTML = '<option value="">1. Chọn Khách Hàng...</option>';
+        list.forEach(f => {
+          const opt = document.createElement("option");
+          opt.value = f.id;
+          opt.textContent = f.name;
+          opt.dataset.url = f.url;
+          sel.appendChild(opt);
+        });
+      } catch (e) {
+        showToast("⚠ Không tải được danh sách Khách hàng");
       }
     }
 
-    function switchCamera() {
-      facingMode = (facingMode === "environment") ? "user" : "environment";
-      startCamera();
+    async function onSelectCustomer() {
+      const selCus = document.getElementById("selCus");
+      const cusId = selCus.value;
+      const selQc = document.getElementById("selQc");
+      const selPt = document.getElementById("selPoint");
+      selQc.innerHTML = '<option value="">2. Chọn Lên QC / Hạ QC...</option>';
+      selPt.innerHTML = '<option value="">3. Chọn Điểm Chụp...</option>';
+
+      if (!cusId) { setActiveFolder(null); return; }
+      const opt = selCus.options[selCus.selectedIndex];
+      setActiveFolder({ id: cusId, name: opt.textContent, url: opt.dataset.url });
+
+      const list = await fetchSubFolders(cusId);
+      list.forEach(f => {
+        const o = document.createElement("option");
+        o.value = f.id;
+        o.textContent = f.name;
+        o.dataset.url = f.url;
+        selQc.appendChild(o);
+      });
     }
 
-    function toggleAspectRatio() {
-      currentAspectRatio = (currentAspectRatio === "4:3") ? "16:9" : "4:3";
-      document.getElementById("aspectRatioSelect").value = currentAspectRatio;
-      applyAspectRatioUI();
+    async function onSelectQc() {
+      const selQc = document.getElementById("selQc");
+      const qcId = selQc.value;
+      const selPt = document.getElementById("selPoint");
+      selPt.innerHTML = '<option value="">3. Chọn Điểm Chụp...</option>';
+
+      if (!qcId) { onSelectCustomer(); return; }
+      const opt = selQc.options[selQc.selectedIndex];
+      setActiveFolder({ id: qcId, name: opt.textContent, url: opt.dataset.url });
+
+      const list = await fetchSubFolders(qcId);
+      list.forEach(f => {
+        const o = document.createElement("option");
+        o.value = f.id;
+        o.textContent = f.name;
+        o.dataset.url = f.url;
+        selPt.appendChild(o);
+      });
     }
 
-    function syncAspectRatioFromSelect() {
-      currentAspectRatio = document.getElementById("aspectRatioSelect").value;
-      applyAspectRatioUI();
+    function onSelectPoint() {
+      const selPt = document.getElementById("selPoint");
+      const ptId = selPt.value;
+      if (!ptId) { onSelectQc(); return; }
+      const opt = selPt.options[selPt.selectedIndex];
+      setActiveFolder({ id: ptId, name: opt.textContent, url: opt.dataset.url });
     }
 
-    function applyAspectRatioUI() {
-      const vp = document.getElementById("cameraViewport");
-      const btn = document.getElementById("btnRatio");
-      btn.textContent = currentAspectRatio;
-      vp.classList.remove("ratio-4-3", "ratio-16-9");
-      vp.classList.add(currentAspectRatio === "16:9" ? "ratio-16-9" : "ratio-4-3");
-    }
-
-    function setZoom(level, btnEl) {
-      document.querySelectorAll(".zoom-btn").forEach(b => b.classList.remove("active"));
-      btnEl.classList.add("active");
-      if (!currentStream) return;
-      const track = currentStream.getVideoTracks()[0];
-      if (!track) return;
-      const caps = track.getCapabilities ? track.getCapabilities() : {};
-      if (caps.zoom) {
-        const targetZoom = Math.min(Math.max(level, caps.zoom.min), caps.zoom.max);
-        track.applyConstraints({ advanced: [{ zoom: targetZoom }] }).catch(() => {});
+    function setActiveFolder(folderObj) {
+      activeFolder = folderObj;
+      const lbl = document.getElementById("folderSummaryText");
+      const permStatus = document.getElementById("permFolderStatus");
+      if (folderObj) {
+        lbl.textContent = `📁 ${folderObj.name} ▾`;
+        permStatus.textContent = `Đang chọn: ${folderObj.name}`;
+        loadFolderPermissions(folderObj.id);
+      } else {
+        lbl.textContent = "📁 Chạm chọn Folder ▾";
+        permStatus.textContent = "Chưa chọn Folder để phân quyền";
+        document.getElementById("permUserList").innerHTML = "";
       }
     }
 
-    // ==========================================
-    // 4. CHỤP ẢNH, CROP TỶ LỆ & ĐÓNG DẤU (STAMP)
-    // ==========================================
-    async function capturePhoto() {
-      const customer = document.getElementById("selCustomer").value;
-      const qcType = document.getElementById("selQcType").value;
-      const point = document.getElementById("selPoint").value;
-
-      if (!customer || !qcType || !point) {
-        showToast("⚠ Vui lòng chọn đủ Khách hàng, Lên/Hạ QC và Điểm chụp!");
+    async function createNewFolderPrompt() {
+      const parentId = document.getElementById("selQc").value || document.getElementById("selCus").value;
+      if (!parentId) {
+        showToast("⚠ Hãy chọn Khách hàng hoặc Hạng mục trước khi + Tạo!");
         return;
       }
+      const name = prompt("Nhập tên thư mục mới:");
+      if (!name || !name.trim()) return;
 
-      const video = document.getElementById("cameraFeed");
-      if (!video.videoWidth) return;
+      showToast("⏳ Đang tạo thư mục trên Drive...");
+      try {
+        const url = `${GAS_URL}?action=createFolder&parentId=${encodeURIComponent(parentId)}&folderName=${encodeURIComponent(name.trim())}`;
+        const res = await fetch(url);
+        const json = await res.json();
+        if (json.success && json.folder) {
+          const targetSelect = document.getElementById("selQc").value
+            ? document.getElementById("selPoint")
+            : document.getElementById("selQc");
+          const opt = document.createElement("option");
+          opt.value = json.folder.id;
+          opt.textContent = json.folder.name;
+          opt.dataset.url = json.folder.url;
+          opt.selected = true;
+          targetSelect.appendChild(opt);
+          setActiveFolder(json.folder);
+          showToast(`✅ Đã tạo: ${json.folder.name}`);
+        }
+      } catch (e) {
+        showToast("❌ Lỗi tạo thư mục!");
+      }
+    }
 
-      const qualityMode = document.getElementById("imageQualityMode").value;
-      const isLandscape = video.videoWidth >= video.videoHeight;
+    function openCurrentDriveLink() {
+      if (!activeFolder || !activeFolder.url) {
+        showToast("⚠ Vui lòng chọn thư mục trước!");
+        return;
+      }
+      window.open(activeFolder.url, "_blank");
+    }
 
-      let targetRatio = (currentAspectRatio === "16:9")
-        ? (isLandscape ? 16 / 9 : 9 / 16)
-        : (isLandscape ? 4 / 3 : 3 / 4);
+    // ========================================================
+    // 4. PHÂN QUYỀN EMAIL TRÊN FOLDER DRIVE
+    // ========================================================
+    async function loadFolderPermissions(folderId) {
+      try {
+        const res = await fetch(`${GAS_URL}?action=getPermissions&folderId=${encodeURIComponent(folderId)}`);
+        const json = await res.json();
+        const box = document.getElementById("permUserList");
+        if (!json.success) { box.innerHTML = ""; return; }
+        box.innerHTML = (json.users || []).map(u =>
+          `<div class="row-between" style="background:#1c1c1e; padding:4px 8px; border-radius:6px;">
+            <span>${u.email} (${u.role})</span>
+            <button class="pill" style="padding:2px 6px; color:#ff3b30;" onclick="revokePermission('${u.email}')">Xóa</button>
+          </div>`
+        ).join("");
+      } catch (e) {}
+    }
 
-      let srcX = 0, srcY = 0, srcW = video.videoWidth, srcH = video.videoHeight;
-      let srcX = 0, srcY = 0, srcW = video.videoWidth, srcH = video.videoHeight;
-      const srcRatio = video.videoWidth / video.videoHeight;
+    async function grantFolderPermission() {
+      if (!activeFolder) { showToast("⚠ Chưa chọn thư mục!"); return; }
+      const email = document.getElementById("txtPermEmail").value.trim();
+      const role = document.getElementById("selPermRole").value;
+      if (!email) { showToast("⚠ Vui lòng nhập Email!"); return; }
 
+      showToast("⏳ Đang cấp quyền...");
+      const res = await fetch(`${GAS_URL}?action=addPermission&folderId=${activeFolder.id}&email=${encodeURIComponent(email)}&role=${role}`);
+      const json = await res.json();
+      if (json.success) {
+        document.getElementById("txtPermEmail").value = "";
+        showToast("✅ Đã cấp quyền thành công!");
+        loadFolderPermissions(activeFolder.id);
+      } else {
+        showToast("❌ Lỗi: " + (json.error || "Không thể cấp quyền"));
+      }
+    }
+
+    async function revokePermission(email) {
+      if (!activeFolder) return;
+      await fetch(`${GAS_URL}?action=removePermission&folderId=${activeFolder.id}&email=${encodeURIComponent(email)}`);
+      loadFolderPermissions(activeFolder.id);
+      showToast("🗑 Đã gỡ quyền " + email);
+    }
+
+    // ========================================================
+    // 5. CAMERA, TỶ LỆ 4:3 / 16:9 & ĐÓNG DẤU CHẤT LƯỢNG CAO
+    // ========================================================
+    async function initCamera() {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facing, width: { ideal: 3840 }, height: { ideal: 2160 } },
+          audio: false
+        });
+        document.getElementById("camVideo").srcObject = stream;
+      } catch (e) {
+        showToast("⚠ Không thể mở Camera: " + e.message);
+      }
+    }
+
+    function flipCamera() {
+      facing = (facing === "environment") ? "user" : "environment";
+      initCamera();
+    }
+
+    function toggleRatio() {
+      ratioMode = (ratioMode === "4:3") ? "16:9" : "4:3";
+      document.getElementById("ratioSelect").value = ratioMode;
+      applyRatioClass();
+    }
+
+    function syncRatioFromSelect() {
+      ratioMode = document.getElementById("ratioSelect").value;
+      applyRatioClass();
+    }
+
+    function applyRatioClass() {
+      document.getElementById("btnRatio").textContent = ratioMode;
+      const frame = document.getElementById("camFrame");
+      frame.classList.remove("ratio-4-3", "ratio-16-9");
+      frame.classList.add(ratioMode === "16:9" ? "ratio-16-9" : "ratio-4-3");
+    }
+
+    function applyZoom(val, btn) {
+      document.querySelectorAll(".z-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (!stream) return;
+      const track = stream.getVideoTracks()[0];
+      const caps = track?.getCapabilities ? track.getCapabilities() : {};
+      if (caps.zoom) {
+        const z = Math.min(Math.max(val, caps.zoom.min), caps.zoom.max);
+        track.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
+      }
+    }
+
+    // Xử lý chung cho cả Camera và Thư viện
+    async function buildStampedPhoto(source, w0, h0, customDateStr = null) {
+      const qMode = document.getElementById("qualityMode").value; // '1920' hoặc 'original'
+      const isLand = w0 >= h0;
+      const targetRatio = (ratioMode === "16:9")
+        ? (isLand ? 16 / 9 : 9 / 16)
+        : (isLand ? 4 / 3 : 3 / 4);
+
+      let sx = 0, sy = 0, sw = w0, sh = h0;
+      const srcRatio = w0 / h0;
       if (srcRatio > targetRatio) {
-        srcW = Math.round(video.videoHeight * targetRatio);
-        srcX = Math.round((video.videoWidth - srcW) / 2);
+        sw = Math.round(h0 * targetRatio);
+        sx = Math.round((w0 - sw) / 2);
       } else if (srcRatio < targetRatio) {
-        srcH = Math.round(video.videoWidth / targetRatio);
-        srcY = Math.round((video.videoHeight - srcH) / 2);
+        sh = Math.round(w0 / targetRatio);
+        sy = Math.round((h0 - sh) / 2);
       }
 
-      let targetW = srcW;
-      let targetH = srcH;
-      if (qualityMode === "1920") {
-        const MAX_SIDE = 1920;
-        if (isLandscape && srcW > MAX_SIDE) {
-          targetW = MAX_SIDE;
-          targetH = Math.round(MAX_SIDE / targetRatio);
-        } else if (!isLandscape && srcH > MAX_SIDE) {
-          targetH = MAX_SIDE;
-          targetW = Math.round(MAX_SIDE * targetRatio);
-        }
+      let tw = sw, th = sh;
+      if (qMode === "1920") {
+        const MAX = 1920;
+        if (isLand && sw > MAX) { tw = MAX; th = Math.round(MAX / targetRatio); }
+        else if (!isLand && sh > MAX) { th = MAX; tw = Math.round(MAX * targetRatio); }
       }
 
       const canvas = document.createElement("canvas");
-      canvas.width = targetW;
-      canvas.height = targetH;
+      canvas.width = tw;
+      canvas.height = th;
       const ctx = canvas.getContext("2d");
-
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(video, srcX, srcY, srcW, srcH, 0, 0, targetW, targetH);
+      ctx.drawImage(source, sx, sy, sw, sh, 0, 0, tw, th);
 
-      const longestSide = Math.max(targetW, targetH);
-      const scaleFactor = longestSide / 1920;
-      drawStampOnCanvas(ctx, targetW, targetH, scaleFactor);
+      const scale = Math.max(tw, th) / 1920;
+      paintStamp(ctx, tw, th, scale, customDateStr);
 
-      const jpegQuality = (qualityMode === "original") ? 0.95 : 0.88;
+      const jpegQ = (qMode === "original") ? 0.95 : 0.88;
+      return new Promise((resolve) => {
+        canvas.toBlob(async (blob) => {
+          canvas.width = 0;
+          canvas.height = 0;
 
-      canvas.toBlob(async (blob) => {
-        canvas.width = 0;
-        canvas.height = 0;
+          const now = new Date();
+          const pad = n => String(n).padStart(2, "0");
+          const stampName = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}_${Math.floor(Math.random() * 900 + 100)}`;
+          const safeFolder = activeFolder.name.replace(/[\/\\?%*:|"<>]/g, "_");
+          const fileName = `IMG_${safeFolder}_${stampName}.jpg`;
 
-        const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-        const fileName = `${customer}_${qcType}_${point}_${timestamp}.jpg`;
+          // Tùy chọn tự tải về Safari nếu người dùng bật
+          if (document.getElementById("chkAutoSaveSafari").checked) {
+            const dlUrl = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = dlUrl;
+            a.download = fileName;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(dlUrl), 2000);
+          }
 
-        await savePhotoToDB({
-          id: crypto.randomUUID ? crypto.randomUUID() : Date.now() + "_" + Math.random(),
-          fileName: fileName,
-          folderPath: `${customer}/${qcType}/${point}`,
-          qualityMode: qualityMode,
-          blob: blob,
-          createdAt: Date.now()
-        });
+          await dbPut({
+            id: Date.now() + "_" + Math.random(),
+            fileName: fileName,
+            folderId: activeFolder.id,
+            folderName: activeFolder.name,
+            qualityMode: qMode,
+            blob: blob
+          });
 
-        await refreshQueueUI();
-        showToast(`📸 Đã lưu tạm (${targetW}x${targetH}px)`);
-      }, "image/jpeg", jpegQuality);
+          resolve({ tw, th });
+        }, "image/jpeg", jpegQ);
+      });
     }
 
-    function drawStampOnCanvas(ctx, width, height, scaleFactor) {
-      const baseSize = parseInt(document.getElementById("stampFontSize").value, 10) || 14;
-      const fontSize = Math.round(baseSize * 2.5 * scaleFactor);
-      const color = document.getElementById("stampColor").value || "#FFFFFF";
-      const opacity = (parseInt(document.getElementById("stampOpacity").value, 10) || 100) / 100;
-      const pos = document.getElementById("stampPosition").value;
+    function paintStamp(ctx, w, h, scale, customDateStr = null) {
+      const baseFont = parseInt(document.getElementById("rngFontSize").value, 10) || 14;
+      const fontSize = Math.round(baseFont * 2.5 * scale);
+      const color = document.getElementById("selColor").value || "#FFFFFF";
+      const alpha = (parseInt(document.getElementById("rngOpacity").value, 10) || 100) / 100;
+      const pos = document.getElementById("stampPos").value;
 
       const lines = [];
       if (document.getElementById("chkDate").checked) {
-        lines.push(new Date().toLocaleString("vi-VN"));
+        lines.push(customDateStr || new Date().toLocaleString("vi-VN"));
       }
-      if (document.getElementById("chkGps").checked) {
-        lines.push("GPS: " + currentGpsText);
+      if (document.getElementById("chkGps").checked && gpsCoordStr) {
+        lines.push("GPS: " + gpsCoordStr);
       }
-      if (document.getElementById("chkAddress").checked) {
-        const manual = document.getElementById("manualAddress").value.trim();
-        lines.push(manual || currentAddressText);
+      if (document.getElementById("chkAddr").checked) {
+        const manual = document.getElementById("txtManualAddr").value.trim();
+        const addr = manual || currentAddrStr;
+        if (addr) lines.push(addr);
       }
       if (!lines.length) return;
 
       ctx.save();
-      ctx.font = `bold ${fontSize}px sans-serif`;
+      ctx.font = `bold ${fontSize}px -apple-system, sans-serif`;
       ctx.fillStyle = color;
-      ctx.globalAlpha = opacity;
-      ctx.shadowColor = "rgba(0,0,0,0.9)";
-      ctx.shadowBlur = 4 * scaleFactor;
-      ctx.shadowOffsetX = 2 * scaleFactor;
-      ctx.shadowOffsetY = 2 * scaleFactor;
+      ctx.globalAlpha = alpha;
+      ctx.shadowColor = "rgba(0,0,0,0.92)";
+      ctx.shadowBlur = 4 * scale;
+      ctx.shadowOffsetX = 2 * scale;
+      ctx.shadowOffsetY = 2 * scale;
 
-      const padding = Math.round(32 * scaleFactor);
-      const lineHeight = Math.round(fontSize * 1.35);
+      const pad = Math.round(32 * scale);
+      const lineH = Math.round(fontSize * 1.35);
+      const isRight = pos.endsWith("r");
+      const isTop = pos.startsWith("t");
 
-      const isRight = pos.includes("right");
-      const isTop = pos.includes("top");
       ctx.textAlign = isRight ? "right" : "left";
-      const x = isRight ? (width - padding) : padding;
+      const x = isRight ? (w - pad) : pad;
 
       if (isTop) {
-        let y = padding + fontSize;
-        lines.forEach(line => {
-          ctx.fillText(line, x, y);
-          y += lineHeight;
-        });
+        let y = pad + fontSize;
+        lines.forEach(t => { ctx.fillText(t, x, y); y += lineH; });
       } else {
-        let y = height - padding;
-        [...lines].reverse().forEach(line => {
-          ctx.fillText(line, x, y);
-          y -= lineHeight;
-        });
+        let y = h - pad;
+        [...lines].reverse().forEach(t => { ctx.fillText(t, x, y); y -= lineH; });
       }
       ctx.restore();
     }
 
-    // ==========================================
-    // 5. UPLOAD SONG SONG ĐA LUỒNG + AUTO RETRY
-    // ==========================================
-    function blobToBase64(blob) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result.split(",")[1]);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
+    async function takePhoto() {
+      if (!activeFolder) {
+        showToast("⚠ Vui lòng chọn Folder lưu trữ trước khi chụp!");
+        return;
+      }
+      const video = document.getElementById("camVideo");
+      if (!video.videoWidth) return;
+
+      const res = await buildStampedPhoto(video, video.videoWidth, video.videoHeight);
+      await syncQueueCounters();
+      showToast(`📸 Đã lưu tạm (${res.tw}x${res.th}px)`);
+    }
+
+    async function handleGallerySelect(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      if (!activeFolder) {
+        showToast("⚠ Vui lòng chọn Folder lưu trữ trước!");
+        e.target.value = "";
+        return;
+      }
+
+      showToast(`⏳ Đang xử lý ${files.length} ảnh thư viện...`);
+      let okCount = 0;
+      for (const f of files) {
+        try {
+          const bmp = await createImageBitmap(f);
+          const dStr = f.lastModified ? new Date(f.lastModified).toLocaleString("vi-VN") : null;
+          await buildStampedPhoto(bmp, bmp.width, bmp.height, dStr);
+          bmp.close();
+          okCount++;
+        } catch (err) {}
+      }
+      e.target.value = "";
+      await syncQueueCounters();
+      showToast(`✅ Đã thêm ${okCount} ảnh từ thư viện!`);
+    }
+
+    // ========================================================
+    // 6. UPLOAD ĐA LUỒNG + KIỂM TRA TRÙNG FILE (checkFiles)
+    // ========================================================
+    function blobToDataURL(blob) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onloadend = () => res(r.result);
+        r.onerror = rej;
+        r.readAsDataURL(blob);
       });
     }
 
-    async function uploadSinglePhotoWithRetry(item, maxRetries = 3) {
-      const base64Data = await blobToBase64(item.blob);
+    async function startFastUpload() {
+      if (isSyncing) { showToast("⏳ Đang đồng bộ..."); return; }
+      let queue = await dbGetAll();
+      if (!queue.length) { showToast("✅ Không có ảnh nào cần tải lên!"); return; }
 
-      for (let attempt = 1; attempt <= maxRetries; attempt++) {
-        const controller = new AbortController();
-        abortControllers.set(item.id, controller);
-        const timeoutMs = (item.qualityMode === "original") ? 45000 : 25000;
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
+      isSyncing = true;
+      const btn = document.getElementById("btnSaveDrive");
+      const barWrap = document.getElementById("syncProgress");
+      const barFill = document.getElementById("syncProgressFill");
+      btn.disabled = true;
+      barWrap.style.display = "block";
+      barFill.style.width = "5%";
 
+      // Bước 1: Nhóm theo folderId và gọi checkFiles trên Code.gs để bỏ qua file đã lên rồi
+      const byFolder = {};
+      queue.forEach(item => {
+        if (!byFolder[item.folderId]) byFolder[item.folderId] = [];
+        byFolder[item.folderId].push(item);
+      });
+
+      for (const fId of Object.keys(byFolder)) {
         try {
-          const response = await fetch(GAS_WEBAPP_URL, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({
-              fileName: item.fileName,
-              folderPath: item.folderPath,
-              mimeType: "image/jpeg",
-              base64: base64Data
-            }),
-            signal: controller.signal
-          });
-
-          clearTimeout(timer);
-          abortControllers.delete(item.id);
-
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          const resJson = await response.json();
-          if (resJson.status === "success" || resJson.ok) {
-            return true;
+          const names = byFolder[fId].map(x => x.fileName).join(",");
+          const chkRes = await fetch(`${GAS_URL}?action=checkFiles&folderId=${fId}&fileNames=${encodeURIComponent(names)}`);
+          const chkJson = await chkRes.json();
+          if (chkJson.success && Array.isArray(chkJson.found)) {
+            for (const item of byFolder[fId]) {
+              if (chkJson.found.includes(item.fileName)) {
+                await dbDelete(item.id);
+              }
+            }
           }
-          throw new Error(resJson.message || "Lỗi server");
-        } catch (err) {
-          clearTimeout(timer);
-          abortControllers.delete(item.id);
-          if (attempt === maxRetries) throw err;
-          await new Promise(r => setTimeout(r, 1000 * attempt));
-        }
+        } catch (e) {}
       }
-    }
 
-    async function startParallelUpload() {
-      if (isUploading) {
-        showToast("⏳ Đang đồng bộ, vui lòng chờ...");
+      queue = await dbGetAll();
+      await syncQueueCounters();
+      if (!queue.length) {
+        isSyncing = false;
+        btn.disabled = false;
+        barWrap.style.display = "none";
+        showToast("🎉 Toàn bộ ảnh đã có sẵn trên Drive!");
         return;
       }
 
-      const queue = await getAllPendingPhotos();
-      if (queue.length === 0) {
-        showToast("✅ Không có ảnh nào cần tải lên!");
-        return;
-      }
-
-      isUploading = true;
-      const btnUpload = document.getElementById("btnUploadDrive");
-      const progressWrap = document.getElementById("progressWrap");
-      const progressBar = document.getElementById("progressBar");
-
-      btnUpload.disabled = true;
-      progressWrap.style.display = "block";
-      progressBar.style.width = "5%";
-
-      const total = queue.length;
-      let completed = 0;
-      let failed = 0;
-
-      const hasOriginal = queue.some(i => i.qualityMode === "original");
+      // Bước 2: Chạy Worker Pool song song (3 luồng cho 1920px, 2 luồng cho Ảnh gốc)
+      const hasOriginal = queue.some(x => x.qualityMode === "original");
       const CONCURRENCY = hasOriginal ? 2 : 3;
-      let currentIndex = 0;
+      const total = queue.length;
+      let done = 0, fail = 0, cursor = 0;
 
       async function worker() {
-        while (currentIndex < queue.length && isUploading) {
-          const index = currentIndex++;
-          const item = queue[index];
-          try {
-            await uploadSinglePhotoWithRetry(item, 3);
-            await deletePhotoFromDB(item.id);
-            completed++;
-          } catch (err) {
-            failed++;
+        while (cursor < queue.length && isSyncing) {
+          const item = queue[cursor++];
+          const dataUrl = await blobToDataURL(item.blob);
+
+          let uploaded = false;
+          for (let attempt = 1; attempt <= 3; attempt++) {
+            const ctrl = new AbortController();
+            activeAbortList.push(ctrl);
+            const timer = setTimeout(() => ctrl.abort(), hasOriginal ? 45000 : 25000);
+            try {
+              const res = await fetch(GAS_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({
+                  action: "uploadPhoto",
+                  folderId: item.folderId,
+                  fileName: item.fileName,
+                  base64Data: dataUrl
+                }),
+                signal: ctrl.signal
+              });
+              clearTimeout(timer);
+              const json = await res.json();
+              if (json.success) {
+                uploaded = true;
+                break;
+              }
+              throw new Error(json.error || "Upload failed");
+            } catch (err) {
+              clearTimeout(timer);
+              if (attempt < 3) await new Promise(r => setTimeout(r, 1000 * attempt));
+            }
           }
-          const percent = Math.round(((completed + failed) / total) * 100);
-          progressBar.style.width = `${percent}%`;
-          await refreshQueueUI();
+
+          if (uploaded) {
+            await dbDelete(item.id);
+            done++;
+          } else {
+            fail++;
+          }
+          barFill.style.width = `${Math.round(((done + fail) / total) * 100)}%`;
+          await syncQueueCounters();
         }
       }
 
-      const workers = Array.from({ length: Math.min(CONCURRENCY, total) }, () => worker());
-      await Promise.all(workers);
+      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, total) }, () => worker()));
 
-      isUploading = false;
-      btnUpload.disabled = false;
-      setTimeout(() => {
-        progressWrap.style.display = "none";
-        progressBar.style.width = "0%";
-      }, 1500);
+      activeAbortList = [];
+      isSyncing = false;
+      btn.disabled = false;
+      setTimeout(() => { barWrap.style.display = "none"; barFill.style.width = "0%"; }, 1500);
 
-      if (failed === 0) {
-        showToast(`🎉 Hoàn tất! Đã tải lên ${completed}/${total} ảnh.`);
-      } else {
-        showToast(`⚠ Xong ${completed} ảnh, lỗi ${failed} ảnh. Bấm Đồng bộ để thử lại.`);
+      if (fail === 0) showToast(`🎉 Hoàn tất! Đã lưu ${done}/${total} ảnh lên Drive.`);
+      else showToast(`⚠ Đã lưu ${done} ảnh, lỗi ${fail} ảnh. Bấm Đồng bộ để thử lại.`);
+    }
+
+    function clearStuckUploads() {
+      activeAbortList.forEach(c => c.abort());
+      activeAbortList = [];
+      isSyncing = false;
+      document.getElementById("btnSaveDrive").disabled = false;
+      document.getElementById("syncProgress").style.display = "none";
+      showToast("🗑 Đã xóa kẹt và giải phóng luồng mạng!");
+    }
+
+    // ========================================================
+    // 7. GPS + DANH SÁCH TÒA NHÀ LÂN CẬN (Qua Code.gs getAddress)
+    // ========================================================
+    let lastGeoLat = null, lastGeoLon = null;
+
+    async function refreshGpsAddress(force = false) {
+      if (!("geolocation" in navigator)) return;
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        gpsCoordStr = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+        document.getElementById("stGps").textContent = "GPS: " + gpsCoordStr;
+
+        if (!force && lastGeoLat !== null) {
+          const d = Math.hypot(lat - lastGeoLat, lon - lastGeoLon) * 111320;
+          if (d < 35) return;
+        }
+        lastGeoLat = lat;
+        lastGeoLon = lon;
+
+        try {
+          const res = await fetch(`${GAS_URL}?action=getAddress&lat=${lat}&lon=${lon}`);
+          const json = await res.json();
+          if (json.success && Array.isArray(json.addresses) && json.addresses.length > 0) {
+            currentAddrStr = json.addresses[0];
+            const sel = document.getElementById("selNearbyAddr");
+            sel.innerHTML = '<option value="">-- Chọn tên tòa nhà hoặc địa chỉ lân cận --</option>';
+            json.addresses.forEach(a => {
+              const o = document.createElement("option");
+              o.value = a;
+              o.textContent = a;
+              sel.appendChild(o);
+            });
+            refreshLiveStamp();
+            if (force) showToast("📍 Đã cập nhật địa chỉ lân cận!");
+          }
+        } catch (e) {}
+      }, () => {
+        document.getElementById("stAddr").textContent = "Chưa bật quyền GPS";
+      }, { enableHighAccuracy: true, timeout: 12000 });
+    }
+
+    function onSelectNearbyAddr() {
+      const val = document.getElementById("selNearbyAddr").value;
+      if (val) {
+        currentAddrStr = val;
+        document.getElementById("txtManualAddr").value = "";
+        refreshLiveStamp();
       }
     }
 
-    function clearStuckQueue() {
-      abortControllers.forEach(ctrl => ctrl.abort());
-      abortControllers.clear();
-      isUploading = false;
-      document.getElementById("btnUploadDrive").disabled = false;
-      document.getElementById("progressWrap").style.display = "none";
-      showToast("🗑 Đã giải phóng các luồng bị kẹt!");
+    // ========================================================
+    // 8. XEM LẠI & XÓA TỪNG ẢNH (REVIEW MODAL)
+    // ========================================================
+    let revItems = [];
+    let revIdx = 0;
+    let revUrl = null;
+
+    async function openReviewModal() {
+      revItems = await dbGetAll();
+      if (!revItems.length) { showToast("📭 Chưa có ảnh nào trong hàng đợi!"); return; }
+      revIdx = revItems.length - 1;
+      renderReviewSlide();
+      document.getElementById("reviewModal").classList.add("open");
     }
 
-    // ==========================================
-    // 6. TIỆN ÍCH GIAO DIỆN & GPS / THỜI GIAN
-    // ==========================================
-    function updateQualityBadge() {
-      const val = document.getElementById("imageQualityMode").value;
-      document.getElementById("btnQualityBadge").textContent = (val === "original") ? "Gốc" : "1920px";
+    function closeReviewModal() {
+      document.getElementById("reviewModal").classList.remove("open");
+      if (revUrl) { URL.revokeObjectURL(revUrl); revUrl = null; }
     }
 
-    function updateLiveStampStyle() {
-      const pos = document.getElementById("stampPosition").value;
-      const size = document.getElementById("stampFontSize").value;
-      const color = document.getElementById("stampColor").value;
-      const opacity = document.getElementById("stampOpacity").value;
-
-      document.getElementById("fontSizeVal").textContent = size;
-      document.getElementById("opacityVal").textContent = opacity;
-
-      const stamp = document.getElementById("liveStamp");
-      stamp.className = `stamp-preview pos-${pos}`;
-      stamp.style.fontSize = `${size}px`;
-      stamp.style.color = color;
-      stamp.style.opacity = opacity / 100;
+    function stepReview(delta) {
+      if (!revItems.length) return;
+      revIdx = (revIdx + delta + revItems.length) % revItems.length;
+      renderReviewSlide();
     }
 
-    function createNewPoint() {
-      const name = prompt("Nhập tên Điểm chụp mới:");
-      if (!name) return;
-      const sel = document.getElementById("selPoint");
-      const opt = document.createElement("option");
-      opt.value = name.trim().replace(/\s+/g, "_");
-      opt.textContent = name.trim();
-      opt.selected = true;
-      sel.appendChild(opt);
+    function renderReviewSlide() {
+      const item = revItems[revIdx];
+      if (!item) return;
+      if (revUrl) URL.revokeObjectURL(revUrl);
+      revUrl = URL.createObjectURL(item.blob);
+
+      document.getElementById("revImg").src = revUrl;
+      document.getElementById("revIndexText").textContent = `${revIdx + 1} / ${revItems.length}`;
+      const kb = Math.round(item.blob.size / 1024);
+      document.getElementById("revMeta").textContent = `📁 ${item.folderName} • ${kb} KB • ${item.fileName}`;
+    }
+
+    async function deleteCurrentReviewItem() {
+      const item = revItems[revIdx];
+      if (!item) return;
+      await dbDelete(item.id);
+      revItems.splice(revIdx, 1);
+      await syncQueueCounters();
+      showToast("🗑 Đã xóa ảnh");
+      if (!revItems.length) { closeReviewModal(); return; }
+      if (revIdx >= revItems.length) revIdx = revItems.length - 1;
+      renderReviewSlide();
+    }
+
+    // ========================================================
+    // 9. TIỆN ÍCH UI & KHỞI CHẠY
+    // ========================================================
+    function updateResBadge() {
+      const v = document.getElementById("qualityMode").value;
+      document.getElementById("btnResBadge").textContent = (v === "original") ? "Gốc" : "1920px";
+    }
+
+    function refreshLiveStamp() {
+      const pos = document.getElementById("stampPos").value;
+      const sz = document.getElementById("rngFontSize").value;
+      const col = document.getElementById("selColor").value;
+      const op = document.getElementById("rngOpacity").value;
+
+      document.getElementById("lblFontSize").textContent = sz;
+      document.getElementById("lblOpacity").textContent = op;
+
+      const st = document.getElementById("liveStamp");
+      st.className = `stamp-overlay pos-${pos}`;
+      st.style.fontSize = `${sz}px`;
+      st.style.color = col;
+      st.style.opacity = op / 100;
+
+      const manual = document.getElementById("txtManualAddr").value.trim();
+      document.getElementById("stAddr").textContent = manual || currentAddrStr;
     }
 
     function openSettings() { document.getElementById("settingsModal").classList.add("open"); }
     function closeSettings() { document.getElementById("settingsModal").classList.remove("open"); }
-    function openGalleryModal() {
-      showToast("Đang giữ " + document.getElementById("queueCount").textContent + " ảnh chờ đồng bộ");
-    }
 
     function showToast(msg) {
       const t = document.getElementById("toast");
       t.textContent = msg;
       t.style.display = "block";
-      clearTimeout(t._timer);
-      t._timer = setTimeout(() => { t.style.display = "none"; }, 3000);
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => { t.style.display = "none"; }, 3000);
     }
 
     setInterval(() => {
-      document.getElementById("stampTime").textContent = new Date().toLocaleString("vi-VN");
+      document.getElementById("stTime").textContent = new Date().toLocaleString("vi-VN");
     }, 1000);
 
-    if ("geolocation" in navigator) {
-      navigator.geolocation.watchPosition((pos) => {
-        currentGpsText = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
-        document.getElementById("stampGps").textContent = "GPS: " + currentGpsText;
-      }, () => {}, { enableHighAccuracy: true });
-    }
-
     window.addEventListener("DOMContentLoaded", async () => {
-      await initDB();
-      await refreshQueueUI();
-      startCamera();
+      await openDB();
+      await syncQueueCounters();
+      initCamera();
+      loadRootCustomers();
+      refreshGpsAddress(true);
+      setInterval(() => refreshGpsAddress(false), 15000);
     });
   </script>
 </body>
