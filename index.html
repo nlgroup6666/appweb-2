@@ -149,6 +149,8 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
       <button type="button" class="bz-btn" onclick="setBurstZoom(3,this)">3x</button>
       <button type="button" class="bz-btn" onclick="setBurstZoom(5,this)">5x</button>
     </div>
+
+    </div>
     <div class="burst-controls">
       <button type="button" id="btnFlipCam" class="mini-btn" style="background:rgba(44,44,46,.88)" onclick="flipBurstCam()">🔄 Đổi Cam</button>
       <button type="button" class="shutter" onclick="burstSnap()"><div class="shutter-in"></div></button>
@@ -487,8 +489,7 @@ var API = "https://script.google.com/macros/s/AKfycbwXaft3EPMPrdYJS876ThIBEENEo1
 var c = { id: "", nm: "", url: "", curParent: "", lv3List: new Array(), img: "", r: false, s: false, p: "pos-br", g: "GPS: Đang định vị..." };
 var isManualMode = false, lastLat = 0, lastLon = 0;
 var stagedPhotos = new Array(), isUploading = false, totalSaved = 0, isSnapping = false;
-var burstStream = null, burstFront = false, burstZoom = 1, ultraWideId = null;
-
+var burstStream = null, burstFront = false, burstZoom = 0.5, ultraWideId = null;
 function saveQualityPref() {
   var el = document.getElementById("sQuality");
   try { localStorage.setItem("nt_img_quality", el ? el.value : "1920"); } catch (e) {}
