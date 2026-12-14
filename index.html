@@ -14,7 +14,7 @@
 .login-box input:focus{border-color:#007aff}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,sans-serif;-webkit-tap-highlight-color:transparent}
 body{background:#000;color:#fff;height:100dvh;width:100vw;overflow:hidden;position:relative;user-select:none}
-#msg{position:fixed;top:max(54px,calc(env(safe-area-inset-top) + 46px));left:50%;transform:translateX(-50%);background:rgba(0,122,255,.94);color:#fff;padding:6px 14px;border-radius:16px;font-size:12px;font-weight:700;z-index:120;display:none;box-shadow:0 4px 12px rgba(0,0,0,.5);white-space:nowrap}
+#msg{position:fixed;top:max(54px,calc(env(safe-area-inset-top) + 46px));left:50%;transform:translateX(-50%);background:rgba(0,122,255,.94);color:#fff;padding:6px 14px;border-radius:16px;font-size:12px;font-weight:700;z-index:120;display:none;box-shadow:0 4px 12px rgba(0,0,0,.5);white-space:nowrap;cursor:pointer}
 .cam-stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000;z-index:1}
 .box{position:relative;width:100%;height:100%;background:#111;overflow:hidden;display:flex;align-items:center;justify-content:center}
 #pImg{width:100%;height:100%;object-fit:contain;display:none}
@@ -106,17 +106,14 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <input type="text" id="inpUser" placeholder="Tên đăng nhập" autocomplete="username">
     <div style="position:relative;display:flex;align-items:center">
       <input type="password" id="inpPass" placeholder="Mật khẩu" autocomplete="current-password" style="padding-right:42px" onkeydown="if(event.key==='Enter')doLogin()">
-      <button type="button" id="btnTogglePass" onclick="togglePass()" style="position:absolute;right:6px;background:transparent;padding:6px;color:#aaa;display:flex;align-items:center;justify-content:center">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-      </button>
+      <button type="button" id="btnTogglePass" onclick="togglePass()" style="position:absolute;right:6px;background:transparent;padding:6px;color:#aaa;display:flex;align-items:center;justify-content:center">👁</button>
     </div>
     <button type="button" id="btnLoginSubmit" class="blue" style="padding:12px;font-size:15px" onclick="doLogin()">Đăng nhập</button>
     <div id="loginStatus" style="font-size:12px;color:#ff3b30;text-align:center;min-height:16px"></div>
   </div>
 </div>
 
-<div id="msg" onclick="clearStuckQueue()"></div>
-
+<div id="msg" onclick="openLogTab()"></div>
 <canvas id="cv" style="display:none"></canvas>
 <input type="file" id="ncam" accept="image/*" capture="environment" style="display:none" onchange="onFiles(this)">
 <input type="file" id="ngal" accept="image/*" multiple style="display:none" onchange="onFiles(this)">
@@ -196,7 +193,8 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
   <div id="reviewStrip" class="review-strip"></div>
   <div style="display:flex;gap:6px">
     <button type="button" id="btnCaptureMore" class="orange" style="flex:1;font-size:12px" onclick="openBurstCam()">⚡ Chụp thêm</button>
-    <button type="button" id="btnConfirmUpload" class="green" style="flex:2;font-size:13px" onclick="confirmUploadAll()">Lưu Drive (0)</button>
+    <button type="button" id="btnSavePhone" class="blue" style="flex:1;font-size:12px" onclick="saveBatchToPhone(stagedPhotos)">💾 Lưu máy</button>
+    <button type="button" id="btnConfirmUpload" class="green" style="flex:1.4;font-size:13px" onclick="confirmUploadAll()">Lưu Drive (0)</button>
   </div>
 </div>
 
@@ -206,31 +204,14 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <div style="display:flex;flex-direction:column;gap:12px;align-items:center">
       <button type="button" style="width:58px;height:58px;padding:0;background:transparent;border:none;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 6px rgba(0,0,0,.85))" onclick="openBurstCam()" aria-label="Chụp liên tục">
         <svg width="56" height="56" viewBox="8 4 44 52" style="display:block">
-          <defs>
-            <linearGradient id="boltFill" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#fff566"/>
-              <stop offset="50%" stop-color="#ffaa00"/>
-              <stop offset="100%" stop-color="#e66c00"/>
-            </linearGradient>
-          </defs>
+          <defs><linearGradient id="boltFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff566"/><stop offset="50%" stop-color="#ffaa00"/><stop offset="100%" stop-color="#e66c00"/></linearGradient></defs>
           <polygon points="39,5 14,33 28,34 21,55 46,27 32,26" fill="url(#boltFill)" stroke="#2c0b3f" stroke-width="2.6" stroke-linejoin="round"/>
           <polyline points="35,12 20,31 27.5,31.5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/>
         </svg>
       </button>
-
       <button type="button" style="width:58px;height:58px;padding:0;background:transparent;border:none;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 6px rgba(0,0,0,.85))" onclick="tPan()" aria-label="Cài đặt">
         <svg width="56" height="56" viewBox="0 0 100 100" style="display:block">
-          <defs>
-            <linearGradient id="gearOuter" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#f8f9fa"/>
-              <stop offset="50%" stop-color="#cfd5dc"/>
-              <stop offset="100%" stop-color="#86909a"/>
-            </linearGradient>
-            <linearGradient id="gearRim" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#495057"/>
-              <stop offset="100%" stop-color="#adb5bd"/>
-            </linearGradient>
-          </defs>
+          <defs><linearGradient id="gearOuter" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8f9fa"/><stop offset="50%" stop-color="#cfd5dc"/><stop offset="100%" stop-color="#86909a"/></linearGradient><linearGradient id="gearRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#495057"/><stop offset="100%" stop-color="#adb5bd"/></linearGradient></defs>
           <circle cx="50" cy="50" r="41" fill="none" stroke="#343a40" stroke-width="11" stroke-dasharray="9.5 6.6"/>
           <circle cx="50" cy="50" r="41" fill="none" stroke="url(#gearOuter)" stroke-width="8.5" stroke-dasharray="8.5 7.6"/>
           <circle cx="50" cy="50" r="35.5" fill="url(#gearOuter)" stroke="#343a40" stroke-width="2.5"/>
@@ -244,111 +225,6 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <button type="button" class="shutter" style="margin-bottom:4px" onclick="snap()"><div class="shutter-in">📷</div></button>
 
     <div style="display:flex;flex-direction:column;gap:12px;align-items:center">
-      <button type="button" style="width:58px;height:58px;padding:0;background:transparent;border:none;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 6px rgba(0,0,0,.75))" onclick="pickGal()" aria-label="Chọn ảnh">
-        <svg width="56" height="56" viewBox="0 0 24 24" style="display:block">
-          <rect x="9.8" y="0.6" width="4.4" height="8.6" rx="2.2" fill="#FF9500" opacity=".95"/>
-          <rect x="9.8" y="0.6" width="4.4" height="8.6" rx="2.2" fill="#FFCC00" opacity=".95" transform="rotate(45 12 12)"/>
-          <rect x="9.8" y="0.6" width="4.4" height="8.6" rx="2.2" fill="#8CE000" opacity=".95" transform="rotate(90 12 12)"/>
-          <rect x="9.8" y="0.6" width="4.4" height="8.6" rx="2.2" fill="#34C759" opacity=".95" transform="rotate(135 12 12)"/>
-          <rect x="9.8" y="0.6" width="4.4" height="8.6" rx="2.2" fill="#007AFF" opacity=".95" transform="rotate(180 12 12)"/>
-          <rect x="9.8" y="0.6" width="4.4" height="8.6" rx="2.2" fill="#AF52DE" opacity=".95" transform="rotate(225 12 12)"/>
-          <rect x="9.8" y="0.6" width="4.4" height="8.6" rx="2.2" fill="#FF2D55" opacity=".95" transform="rotate(270 12 12)"/>
-          <rect x="9.8" y="0.6" width="4.4" height="8.6" rx="2.2" fill="#FF3B30" opacity=".95" transform="rotate(315 12 12)"/>
-        </svg>
-      </button>
-
-      <button type="button" style="width:58px;height:58px;padding:0;background:transparent;border:none;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 6px rgba(0,0,0,.75))" onclick="lDrv()" aria-label="Link Drive">
-        <svg width="54" height="48" viewBox="0 0 87.3 78" style="display:block">
-          <path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
-          <path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"/>
-          <path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/>
-          <path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/>
-          <path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/>
-          <path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
-        </svg>
-      </button>
-    </div>
-  </div>
-</div>
-
-<div id="pan" class="panel">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px">
-    <span id="lblSettingsTitle" style="font-weight:700;font-size:15px;flex:1">Cài đặt & Phân quyền</span>
-    <button type="button" id="btnCamLink" class="mini-btn" style="background:#2c2c2e;color:#32ade6;border:1px solid #32ade6" onclick="lCam()">📷 Link Chụp</button>
-    <button type="button" id="btnSettingsDone" class="blue mini-btn" onclick="tPan()">Xong</button>
-  </div>
-  <div id="userAccountBar" style="display:flex;justify-content:space-between;align-items:center;background:#2c2c2e;padding:8px 12px;border-radius:10px;margin-bottom:10px;border:1px solid rgba(255,255,255,.1)">
-    <span style="font-size:13px;color:#34c759;font-weight:700">👤 <span id="lblCurrentUser">Tài khoản</span></span>
-    <button type="button" id="btnLogout" class="mini-btn" style="background:#ff3b30;color:#fff" onclick="doLogout()">Đăng xuất</button>
-  </div>
-  <div class="tabs">
-    <button type="button" id="tabPos" class="tab" onclick="tab(0,this)">Vị trí</button>
-    <button type="button" id="tabContent" class="tab" onclick="tab(1,this)">Nội dung</button>
-    <button type="button" id="tabSize" class="tab" onclick="tab(2,this)">Cỡ chữ</button>
-    <button type="button" id="tabAddr" class="tab active" onclick="tab(3,this)">Địa chỉ</button>
-    <button type="button" id="tabOpacity" class="tab" onclick="tab(4,this)">Độ mờ</button>
-    <button type="button" id="tabPerm" class="tab" onclick="tab(5,this);loadPerms()">Phân quyền</button>
-  </div>
-  <div class="pane" id="p0">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <button type="button" id="btnTopLeft" onclick="sPos('pos-tl')">Trên Trái</button>
-      <button type="button" id="btnTopRight" onclick="sPos('pos-tr')">Trên Phải</button>
-      <button type="button" id="btnBotLeft" onclick="sPos('pos-bl')">Dưới Trái</button>
-      <button type="button" id="btnBotRight" onclick="sPos('pos-br')">Dưới Phải</button>
-    </div>
-  </div>
-  <div class="pane" id="p1">
-    <div class="row">
-      <span id="lblImgQuality">Chất lượng upload</span>
-      <select id="sQuality" onchange="saveQualityPref()" style="max-width:58%;padding:7px 8px;font-size:13px">
-        <option id="optQual1920" value="1920">Nhanh (1920px - Chuẩn nét)</option>
-        <option id="optQualOrig" value="original">Ảnh gốc (Giữ nguyên)</option>
-      </select>
-    </div>
-    <div class="row"><span id="lblDateTime">Ngày & Giờ</span><input type="checkbox" id="cD" checked onchange="drawWM()"></div>
-    <div class="row"><span id="lblGpsCoord">Tọa độ GPS</span><input type="checkbox" id="cG" onchange="drawWM()"></div>
-    <div class="row"><span id="lblAddrBuilding">Địa chỉ</span><input type="checkbox" id="cN" checked onchange="drawWM()"></div>
-    <div class="row"><span id="lblAutoSaveSafari">Tự tải file về Safari</span><input type="checkbox" id="cSaveLocal"></div>
-  </div>
-  <div class="pane" id="p2">
-    <label style="font-size:13px"><span id="lblFontSize">Cỡ chữ</span>: <span id="vS">14</span>px</label>
-    <input type="range" id="rS" min="10" max="26" value="14" oninput="drawWM()">
-    <select id="sC" onchange="drawWM()">
-      <option id="optWhite" value="#ffffff">Chữ Trắng</option>
-      <option id="optYellow" value="#ffcc00">Chữ Vàng</option>
-      <option id="optCyan" value="#00ffcc">Chữ Xanh Ngọc</option>
-    </select>
-  </div>
-  <div class="pane active" id="p3">
-    <div style="display:flex;gap:6px">
-      <button type="button" id="btnAutoGPS" class="blue" style="flex:1;font-size:12px" onclick="switchAutoGPS()">1. Vị trí GPS</button>
-      <button type="button" id="btnManualAdd" style="flex:1;font-size:12px;background:#3a3a3c" onclick="switchManualAdd()">2. Add thủ công</button>
-    </div>
-    <select id="nearbyList" onchange="pickNearbyAddr()" style="display:none;background:#1c1c1e;border:1px solid #007aff;color:#32ade6;font-size:13px">
-      <option value="">-- Chọn tên tòa nhà hoặc địa chỉ lân cận --</option>
-    </select>
-    <textarea id="tN" rows="3" oninput="onAddrTyping()" placeholder="Bấm '1. Vị trí GPS' hoặc nhập thủ công..."></textarea>
-    <div id="addrModeHint" style="font-size:11px;color:#34c759"></div>
-  </div>
-  <div class="pane" id="p4">
-    <label style="font-size:13px"><span id="lblOpacity">Độ mờ</span>: <span id="vO">100</span>%</label>
-    <input type="range" id="rO" min="30" max="100" value="100" oninput="drawWM()">
-  </div>
-  <div class="pane" id="p5">
-    <div id="permFolderTitle" style="font-size:12px;color:#ffcc00;font-weight:700">Chưa chọn Folder để phân quyền</div>
-    <div style="display:flex;gap:6px">
-      <input type="email" id="inpPermEmail" placeholder="Nhập Gmail thợ hoặc khách..." style="flex:2;font-size:13px">
-      <select id="selPermRole" style="flex:1;font-size:12px;padding:8px">
-        <option id="optRoleEditor" value="editor">Thợ</option>
-        <option id="optRoleViewer" value="viewer">Xem</option>
-      </select>
-    </div>
-    <button type="button" id="btnGrantPerm" class="green" onclick="addPermEmail()">+ Cấp quyền Email này</button>
-    <div id="permList" style="display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto;margin-top:4px"></div>
-  </div>
-</div>
-
-<script>
 const dict = {
   vi: {
     appTitle: "Note Group",
@@ -374,6 +250,7 @@ const dict = {
     tabAddr: "Địa chỉ",
     tabOpacity: "Độ mờ",
     tabPerm: "Phân quyền",
+    tabLogs: "Nhật ký",
     topLeft: "Trên Trái",
     topRight: "Trên Phải",
     botLeft: "Dưới Trái",
@@ -384,7 +261,7 @@ const dict = {
     dateTime: "Ngày & Giờ",
     gpsCoord: "Tọa độ GPS",
     addrBuilding: "Địa chỉ",
-    autoSaveSafari: "Tự tải file về Safari",
+    autoSaveSafari: "Tự lưu ảnh về điện thoại",
     whiteText: "Chữ Trắng",
     yellowText: "Chữ Vàng",
     cyanText: "Chữ Xanh Ngọc",
@@ -432,6 +309,7 @@ const dict = {
     tabAddr: "Address",
     tabOpacity: "Opacity",
     tabPerm: "Permissions",
+    tabLogs: "Logs",
     topLeft: "Top Left",
     topRight: "Top Right",
     botLeft: "Bottom Left",
@@ -442,7 +320,7 @@ const dict = {
     dateTime: "Date & Time",
     gpsCoord: "GPS Coordinates",
     addrBuilding: "Address / Building Name",
-    autoSaveSafari: "Auto-download to Safari",
+    autoSaveSafari: "Auto-save to Phone",
     whiteText: "White Text",
     yellowText: "Yellow Text",
     cyanText: "Cyan Text",
@@ -502,6 +380,7 @@ function applyLang() {
   setTxt("tabAddr", t("tabAddr"));
   setTxt("tabOpacity", t("tabOpacity"));
   setTxt("tabPerm", t("tabPerm"));
+  setTxt("tabLogs", t("tabLogs"));
   setTxt("btnTopLeft", t("topLeft"));
   setTxt("btnTopRight", t("topRight"));
   setTxt("btnBotLeft", t("botLeft"));
@@ -526,7 +405,7 @@ function applyLang() {
   setTxt("btnGrantPerm", t("grantBtn"));
 }
 
-var API = "https://script.google.com/macros/s/AKfycbxdLpaYyszCdqLOycD5mwmZVuXmWmP6QITmGNHu3n8NDmTQlAdHwdOFWfe-MO9Nfbs8iw/exec";
+var API = "https://script.google.com/macros/s/AKfycbwXaft3EPMPrdYJS876ThIBEENEo1UxUmZiU3mhgvccoXOrngPyS-zVsUwzXARb7PM5/exec";
 var c = { id: "", nm: "", url: "", curParent: "", lv3List: new Array(), img: "", r: false, s: false, p: "pos-br", g: "GPS: Đang định vị..." };
 var isManualMode = false, lastLat = 0, lastLon = 0;
 var stagedPhotos = new Array(), isUploading = false, totalSaved = 0, isSnapping = false;
@@ -534,8 +413,7 @@ var burstStream = null, burstFront = false, burstZoom = 1, ultraWideId = null;
 
 function saveQualityPref() {
   var el = document.getElementById("sQuality");
-  var q = el ? el.value : "1920";
-  try { localStorage.setItem("nt_img_quality", q); } catch (e) {}
+  try { localStorage.setItem("nt_img_quality", el ? el.value : "1920"); } catch (e) {}
 }
 
 function loadQualityPref() {
@@ -543,6 +421,21 @@ function loadQualityPref() {
     var saved = localStorage.getItem("nt_img_quality");
     var el = document.getElementById("sQuality");
     if (saved && el) el.value = saved;
+  } catch (e) {}
+}
+
+function saveLocalPref() {
+  try {
+    var chk = document.getElementById("cSaveLocal");
+    localStorage.setItem("nt_save_local", chk && chk.checked ? "1" : "0");
+  } catch (e) {}
+}
+
+function loadLocalPref() {
+  try {
+    var saved = localStorage.getItem("nt_save_local");
+    var chk = document.getElementById("cSaveLocal");
+    if (saved === "1" && chk) chk.checked = true;
   } catch (e) {}
 }
 
@@ -716,15 +609,53 @@ function fStp() {
   if (w2) w2.style.display = c.s ? "block" : "none";
 }
 
-function downloadToIphone(dataUrl, fileName) {
-  try {
-    var a = document.createElement("a");
-    a.href = dataUrl;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  } catch (e) {}
+function dataUrlToFile(dataUrl, fileName) {
+  var arr = dataUrl.split(",");
+  var mime = arr.at(0).match(/:(.*?);/).at(1);
+  var bstr = atob(arr.at(1));
+  var n = bstr.length;
+  var u8arr = new Uint8Array(n);
+  while (n--) {
+    u8arr[n] = bstr.charCodeAt(n);
+  }
+  return new File([u8arr], fileName, { type: mime });
+}
+
+async function saveBatchToPhone(dataUrlList) {
+  if (!dataUrlList || dataUrlList.length === 0) return alert("Chưa có ảnh nào để lưu!");
+  var folderTitle = (c.nm || "Camera_NT").replace(/[\\/:*?"<>|]/g, "-").trim();
+  var filePrefix = folderTitle.replace(/\s+/g, "_").slice(0, 35);
+
+  var files = dataUrlList.map(function(du) {
+    var fName = filePrefix + "_" + getNextImgName();
+    return dataUrlToFile(du, fName);
+  });
+
+  if (navigator.canShare && navigator.canShare({ files: files })) {
+    try {
+      await navigator.share({
+        title: folderTitle,
+        text: folderTitle,
+        files: files
+      });
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+  }
+
+  files.forEach(function(file, idx) {
+    setTimeout(function() {
+      var url = URL.createObjectURL(file);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 3000);
+    }, idx * 350);
+  });
 }
 
 var dbPromise = new Promise(function(resolve) {
@@ -785,15 +716,120 @@ function getNextImgName() {
   return "IMG_" + seq + ".JPG";
 }
 
+function getUploadLogs() {
+  try {
+    return JSON.parse(localStorage.getItem("nt_upload_logs") || "[]");
+  } catch (e) {
+    return new Array();
+  }
+}
+
+function addUploadLog(fileName, folderName, reason, statusText) {
+  try {
+    var logs = getUploadLogs();
+    var d = new Date(), p = function(n) { return n < 10 ? "0" + n : n; };
+    var timeStr = p(d.getHours()) + ":" + p(d.getMinutes()) + " " + p(d.getDate()) + "/" + (d.getMonth() + 1);
+    var curUser = "";
+    try { curUser = localStorage.getItem("nt_logged_user") || ""; } catch (e) {}
+
+    var fullStatus = (statusText || "Chưa hoàn thành")
+      + (fileName ? (" - " + fileName) : "")
+      + (reason ? (" (" + reason + ")") : "");
+
+    var entry = {
+      action: "writeLog",
+      time: timeStr,
+      folder: folderName || c.nm || "Chưa rõ thư mục",
+      status: fullStatus,
+      user: curUser || "Link chụp trực tiếp",
+      file: fileName || "",
+      reason: reason || ""
+    };
+
+    logs.unshift(entry);
+    if (logs.length > 50) logs.length = 50;
+    localStorage.setItem("nt_upload_logs", JSON.stringify(logs));
+    var p6 = document.getElementById("p6");
+    if (p6 && p6.classList.contains("active")) renderLogs();
+
+    if (navigator.onLine) {
+      fetch(API, {
+        method: "POST",
+        keepalive: true,
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(entry)
+      }).catch(function() {});
+    }
+  } catch (e) {}
+}
+
+function openLogTab() {
+  var pan = document.getElementById("pan");
+  var tabBtn = document.getElementById("tabLogs");
+  if (pan && !pan.classList.contains("open")) pan.classList.add("open");
+  if (tabBtn) tab(6, tabBtn);
+  renderLogs();
+}
+
+async function renderLogs() {
+  var sumEl = document.getElementById("logSummary");
+  var listEl = document.getElementById("logList");
+  if (!sumEl || !listEl) return;
+
+  var pendingJobs = await getAllOfflineJobs();
+  var logs = getUploadLogs();
+  sumEl.innerText = "Chưa xong: " + pendingJobs.length + " ảnh | Lịch sử: " + logs.length;
+  listEl.innerHTML = "";
+
+  if (pendingJobs.length === 0 && logs.length === 0) {
+    listEl.innerText = "✓ Tất cả ảnh đều đã tải lên hoàn tất.";
+    return;
+  }
+
+  pendingJobs.forEach(function(job) {
+    var item = document.createElement("div");
+    item.style.cssText = "background:#2c2c2e;padding:6px 8px;border-radius:8px;border-left:3px solid #ff9f0a;white-space:pre-wrap";
+    var fName = (job.payload && job.payload.fileName) ? job.payload.fileName : "Ảnh chờ";
+    var fFolder = job.folderName || "Thư mục đã chọn";
+    item.innerText = "⏳ Chưa hoàn thành: " + fName + " ➔ " + fFolder + (job.lastError ? ("\n   Nguyên nhân: " + job.lastError) : "");
+    listEl.appendChild(item);
+  });
+
+  logs.forEach(function(lg) {
+    var isOk = (lg.status || "").indexOf("Hoàn thành") === 0;
+    var item = document.createElement("div");
+    item.style.cssText = isOk
+      ? "background:#172b1e;padding:6px 8px;border-radius:8px;border-left:3px solid #34c759;color:#a8f5be;white-space:pre-wrap"
+      : "background:#251a1a;padding:6px 8px;border-radius:8px;border-left:3px solid #ff3b30;color:#ffb3b0;white-space:pre-wrap";
+    item.innerText = (isOk ? "✅ [" : "❌ [") + lg.time + "] " + lg.folder + "\n   ➔ " + lg.status + " (" + lg.user + ")";
+    listEl.appendChild(item);
+  });
+}
+
+function copyUploadLogs() {
+  var logs = getUploadLogs();
+  if (!logs.length) return alert("Chưa có dòng log nào để copy!");
+  var text = logs.map(function(l) {
+    return "[" + l.time + "] " + l.folder + " | " + l.status + " | " + l.user;
+  }).join("\n");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() { alert("✓ Đã copy toàn bộ nhật ký!"); });
+  } else {
+    prompt("Copy nội dung log bên dưới:", text);
+  }
+}
+
 function clearStuckQueue() {
-  if (!confirm("Xóa sạch các ảnh đang kẹt trong bộ nhớ tạm của máy?")) return;
+  if (!confirm("Xóa sạch toàn bộ ảnh đang kẹt và nhật ký trên máy?")) return;
+  try { localStorage.removeItem("nt_upload_logs"); } catch (e) {}
   dbPromise.then(function(db) {
     if (!db) return;
     var tx = db.transaction("queue", "readwrite");
     tx.objectStore("queue").clear();
     tx.oncomplete = function() {
       isUploading = false;
-      m("✓ Đã xóa sạch hàng đợi cũ!");
+      m("✓ Đã xóa sạch hàng đợi & log!");
+      renderLogs();
       setTimeout(function() { m(""); }, 2000);
     };
   });
@@ -806,7 +842,6 @@ function fetchWithTimeout(url, options, ms) {
   return fetch(url, opts).finally(function() { clearTimeout(id); });
 }
 
-// 1. Đẩy độc lập 1 ảnh lên Drive (có Timeout + Tự thử lại 3 lần)
 async function uploadSingleJobWithRetry(job, maxRetries) {
   var isOrig = job.qualityMode === "original";
   var timeoutMs = isOrig ? 45000 : 25000;
@@ -824,7 +859,7 @@ async function uploadSingleJobWithRetry(job, maxRetries) {
       if (json && json.success) {
         return json;
       }
-      throw new Error((json && json.error) || "Upload failed");
+      throw new Error((json && json.error) || "Lỗi phản hồi từ Drive");
     } catch (err) {
       if (attempt === maxRetries) throw err;
       await new Promise(function(r) { setTimeout(r, 800 * attempt); });
@@ -832,14 +867,14 @@ async function uploadSingleJobWithRetry(job, maxRetries) {
   }
 }
 
-// 2. Bộ điều phối Đa luồng song song (5 luồng cho 1920px, 3 luồng cho Ảnh gốc)
 async function syncOfflineQueue() {
   if (isUploading) return;
   var queue = await getAllOfflineJobs();
   if (!queue || queue.length === 0) return;
 
   if (!navigator.onLine) {
-    m("📴 Mất mạng: " + queue.length);
+    addUploadLog(queue.length + " ảnh", c.nm, "Thiết bị đang ngoại tuyến", "Chưa hoàn thành");
+    m("📴 Mất mạng: " + queue.length + " ảnh (Chạm xem Log)");
     return;
   }
 
@@ -848,9 +883,10 @@ async function syncOfflineQueue() {
     var total = queue.length;
     var doneCount = 0;
     var cursor = 0;
+    var batchFolderName = queue.at(0).folderName || c.nm;
 
     var hasOrig = queue.some(function(j) { return j.qualityMode === "original"; });
-    var CONCURRENCY = hasOrig ? 3 : 5;
+    var CONCURRENCY = hasOrig ? 3 : 6;
 
     m("⚡ Đang tải: 0/" + total + " (" + Math.min(CONCURRENCY, total) + " luồng)");
 
@@ -872,7 +908,13 @@ async function syncOfflineQueue() {
           } else {
             m("✓ Đã lưu xong " + total + "/" + total + "!");
           }
-        } catch (err) {}
+        } catch (err) {
+          var errMsg = (!navigator.onLine)
+            ? "Mất kết nối mạng"
+            : (err && err.name === "AbortError" ? "Quá thời gian chờ (Timeout)" : (err.message || "Lỗi mạng/Server"));
+          job.lastError = errMsg;
+          addUploadLog(job.payload.fileName, job.folderName, errMsg, "Chưa hoàn thành");
+        }
       }
     }
 
@@ -884,12 +926,14 @@ async function syncOfflineQueue() {
 
     var remaining = await getAllOfflineJobs();
     if (remaining.length === 0) {
+      addUploadLog(total + " ảnh", batchFolderName, "", "Hoàn thành");
       m("✓ Đã lưu xong 100%!");
       setTimeout(function() { m(""); }, 1500);
     } else if (!navigator.onLine) {
-      m("📴 Mất mạng: còn " + remaining.length + " ảnh");
+      addUploadLog("Còn lại " + remaining.length + " ảnh", batchFolderName, "Tạm dừng do mất mạng", "Chưa hoàn thành");
+      m("📴 Mất mạng: còn " + remaining.length + " ảnh (Chạm xem Log)");
     } else {
-      m("⚠ Còn " + remaining.length + " ảnh chưa lên (Chạm để xóa kẹt)");
+      m("⚠ Chưa hoàn thành " + remaining.length + " ảnh (Chạm xem Log)");
     }
   } finally {
     isUploading = false;
@@ -1110,8 +1154,12 @@ function confirmUploadAll() {
   if (isReviewHidden) toggleFullPreview();
   renderReviewTray();
 
+  if (shouldSaveLocal) {
+    saveBatchToPhone(list);
+  }
+
   var chain = Promise.resolve();
-  list.forEach(function(du, idx) {
+  list.forEach(function(du) {
     totalSaved++;
     var fName = getNextImgName();
     var thbEl = document.getElementById("thb");
@@ -1127,12 +1175,10 @@ function confirmUploadAll() {
       thbEl.appendChild(im);
       thbEl.appendChild(sp);
     }
-    if (shouldSaveLocal) {
-      setTimeout(function() { downloadToIphone(du, fName); }, idx * 350);
-    }
     chain = chain.then(function() {
       return saveJobToOfflineDB({
         folderUrl: c.url,
+        folderName: c.nm,
         qualityMode: qMode,
         payload: { action: "uploadPhoto", base64Data: du, fileName: fName, folderId: c.id }
       });
@@ -1232,215 +1278,6 @@ function oImg() { if (c.img) window.open(c.img, "_blank"); }
 function tPan() { var pan = document.getElementById("pan"), isOpen = pan.classList.toggle("open"); if (!isOpen && c.id) toggleDrawer(false); }
 function tab(i, el) {
   document.querySelectorAll(".tab").forEach(function(b) { b.classList.remove("active"); });
-  document.querySelectorAll(".pane").forEach(function(p) { p.classList.remove("active"); });
-  el.classList.add("active"); document.getElementById("p" + i).classList.add("active");
-}
-function sPos(p) { c.p = p; document.getElementById("wmBox").className = "wm " + p; }
-function formatVNAddress(raw) {
-  var clean = raw.replace(/, Việt Nam$/i, "").replace(/, Vietnam$/i, ""), parts = clean.split(", ");
-  if (parts.length >= 4) { var building = parts.shift(), city = parts.pop(), district = parts.pop(); return building + "\n" + parts.join(", ") + "\n" + district + "\n" + city; }
-  if (parts.length === 3) { var city = parts.pop(), district = parts.pop(); return parts.join(", ") + "\n" + district + "\n" + city; }
-  return clean;
-}
-function pickNearbyAddr() { var sel = document.getElementById("nearbyList"); if (sel && sel.value) { document.getElementById("tN").value = formatVNAddress(sel.value); drawWM(); } }
-function reverseGeocodeVN(lat, lon, silent) {
-  fetch(API + "?action=getAddress&lat=" + lat + "&lon=" + lon).then(function(r) { return r.json(); }).then(function(res) {
-    if (!silent) m("");
-    if (isManualMode) return;
-    var sel = document.getElementById("nearbyList");
-    if (res && res.success && res.addresses && res.addresses.length > 0) {
-      document.getElementById("tN").value = formatVNAddress(res.addresses.at(0));
-      drawWM();
-      sel.style.display = "block";
-      sel.innerHTML = "";
-      var defOpt = document.createElement("option");
-      defOpt.value = "";
-      defOpt.text = t("selectNearby");
-      sel.appendChild(defOpt);
-
-      res.addresses.forEach(function(addr, idx) {
-        var opt = document.createElement("option");
-        opt.value = addr;
-        opt.text = (idx === 0 ? "★ Hiện tại: " : "• Lân cận: ") + addr.replace(/, Việt Nam$/i, "");
-        sel.appendChild(opt);
-      });
-    }
-  }).catch(function() { if (!silent) m(""); });
-}
-
-function initAddress() {
-  try {
-    var savedMode = localStorage.getItem("nt_manual_mode"), savedAddr = localStorage.getItem("nt_manual_addr");
-    if (savedMode === "1") { isManualMode = true; document.getElementById("tN").value = savedAddr || ""; updateAddrModeUI(); drawWM(); return; }
-  } catch (e) {}
-  isManualMode = false; updateAddrModeUI(); autoAddressGPS(true);
-}
-
-function updateAddrModeUI() {
-  var bAuto = document.getElementById("btnAutoGPS"), bMan = document.getElementById("btnManualAdd"), txt = document.getElementById("tN"), hint = document.getElementById("addrModeHint"), sel = document.getElementById("nearbyList");
-  if (!bAuto || !bMan || !txt || !hint) return;
-  if (isManualMode) {
-    bAuto.style.background = "#3a3a3c"; bMan.style.background = "#34c759"; bMan.style.color = "#000"; txt.style.border = "2px solid #34c759"; if (sel) sel.style.display = "none";
-    hint.style.color = "#34c759"; hint.innerText = "✍️ Chế độ Add thủ công: Giữ nguyên nội dung bạn nhập";
-  } else {
-    bAuto.style.background = "#007aff"; bMan.style.background = "#3a3a3c"; bMan.style.color = "#fff"; txt.style.border = "1px solid #555";
-    hint.style.color = "#32ade6"; hint.innerText = "📍 Chế độ tự động: Đang dùng GPS hiện tại & gợi ý điểm lân cận";
-  }
-}
-
-function switchAutoGPS() { isManualMode = false; try { localStorage.setItem("nt_manual_mode", "0"); } catch (e) {} updateAddrModeUI(); autoAddressGPS(false); }
-function switchManualAdd() { isManualMode = true; var txt = document.getElementById("tN"); try { localStorage.setItem("nt_manual_mode", "1"); localStorage.setItem("nt_manual_addr", txt.value); } catch (e) {} updateAddrModeUI(); txt.focus(); drawWM(); }
-function onAddrTyping() {
-  if (!isManualMode) { isManualMode = true; try { localStorage.setItem("nt_manual_mode", "1"); } catch (e) {} updateAddrModeUI(); }
-  try { localStorage.setItem("nt_manual_addr", document.getElementById("tN").value); } catch (e) {} drawWM();
-}
-
-function autoAddressGPS(silent) {
-  if (isManualMode) return;
-  if (!navigator.geolocation) { if (!silent) alert("Trình duyệt không hỗ trợ GPS!"); return; }
-  if (!silent) { m("Đang lấy tọa độ GPS..."); lastLat = 0; lastLon = 0; }
-  navigator.geolocation.getCurrentPosition(function(p) {
-    if (isManualMode) return;
-    lastLat = p.coords.latitude;
-    lastLon = p.coords.longitude;
-    c.g = "GPS: " + lastLat.toFixed(5) + ", " + lastLon.toFixed(5);
-    if (!silent) m("Đang tải danh sách địa chỉ lân cận...");
-    reverseGeocodeVN(lastLat, lastLon, silent);
-  }, function(err) { if (!silent) { m(""); alert("Safari chưa cấp quyền GPS (Mã lỗi: " + err.code + ")!"); } }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
-}
-
-function loadPerms() {
-  var titleEl = document.getElementById("permFolderTitle"), listEl = document.getElementById("permList");
-  if (!c.id) { titleEl.innerText = t("noFolderPerm"); listEl.innerHTML = ""; return; }
-  titleEl.innerText = "📁 Đang phân quyền cho: " + c.nm;
-  listEl.innerText = "Đang tải danh sách Email...";
-  fetch(API + "?action=getPermissions&folderId=" + c.id).then(function(r) { return r.json(); }).then(function(res) {
-    if (!res || !res.success) { listEl.innerText = "Chưa cập nhật Deploy Apps Script!"; return; }
-    listEl.innerHTML = "";
-    if (res.owner) {
-      var rowOwn = document.createElement("div");
-      rowOwn.style.cssText = "display:flex;justify-content:space-between;align-items:center;background:#2c2c2e;padding:8px 10px;border-radius:8px;font-size:12px";
-      rowOwn.innerText = "👑 " + res.owner + " (Chủ sở hữu)";
-      listEl.appendChild(rowOwn);
-    }
-    var users = res.users || new Array();
-    if (!users.length && !res.owner) {
-      listEl.innerText = "Chưa chia sẻ cho Email nào.";
-      return;
-    }
-    users.forEach(function(u) {
-      var row = document.createElement("div");
-      row.style.cssText = "display:flex;justify-content:space-between;align-items:center;background:#2c2c2e;padding:8px 10px;border-radius:8px;font-size:12px";
-      var info = document.createElement("span");
-      info.innerText = u.email + " (" + (u.role === "Editor" ? t("roleEditor") : t("roleViewer")) + ")";
-      var del = document.createElement("button");
-      del.type = "button";
-      del.style.cssText = "background:#ff3b30;padding:4px 8px;font-size:11px";
-      del.innerText = "Xóa";
-      del.onclick = function() { removePermEmail(u.email); };
-      row.appendChild(info);
-      row.appendChild(del);
-      listEl.appendChild(row);
-    });
-  }).catch(function() { listEl.innerText = t("errConnect") + "!"; });
-}
-
-function addPermEmail() {
-  if (!c.id) return alert(t("alertSelectFirst"));
-  var inp = document.getElementById("inpPermEmail"), email = inp.value.trim(), role = document.getElementById("selPermRole").value;
-  if (!email || email.indexOf("@") === -1) return alert(t("errInvalidEmail"));
-  m(t("grantingPerm") + " " + email + "...");
-  fetch(API + "?action=addPermission&folderId=" + c.id + "&email=" + encodeURIComponent(email) + "&role=" + role).then(function(r) { return r.json(); }).then(function(res) {
-    m("");
-    if (res && res.success) { inp.value = ""; loadPerms(); alert("✓ " + t("grantSuccess") + ": " + email); }
-    else alert("Lỗi cấp quyền!");
-  }).catch(function(e) { m(""); alert(t("errConnect") + ": " + e.message); });
-}
-
-function removePermEmail(email) {
-  if (!c.id || !confirm("Thu hồi quyền truy cập của " + email + "?")) return;
-  m(t("revokingPerm"));
-  fetch(API + "?action=removePermission&folderId=" + c.id + "&email=" + encodeURIComponent(email)).then(function(r) { return r.json(); }).then(function() { m(""); loadPerms(); }).catch(function() { m(""); });
-}
-
-function toggleLang() {
-  curLang = (curLang === "vi") ? "en" : "vi";
-  try { localStorage.setItem("nt_lang", curLang); } catch (e) {}
-  applyLang();
-  updateUserUI();
-}
-
-function togglePass() {
-  var inp = document.getElementById("inpPass");
-  inp.type = (inp.type === "password") ? "text" : "password";
-}
-
-function updateUserUI() {
-  var lbl = document.getElementById("lblCurrentUser");
-  var savedUser = "";
-  try { savedUser = localStorage.getItem("nt_logged_user") || ""; } catch (e) {}
-  if (lbl) {
-    lbl.innerText = savedUser || (curLang === "vi" ? "Đã đăng nhập" : "Logged in");
-  }
-}
-
-function checkAuth() {
-  var pidCheck = new URLSearchParams(location.search).get("folderId");
-  try {
-    if (localStorage.getItem("nt_logged_in") === "1" || pidCheck) {
-      document.getElementById("loginOverlay").style.display = "none";
-      updateUserUI();
-      return;
-    }
-  } catch (e) {}
-  document.getElementById("loginOverlay").style.display = "flex";
-}
-
-function doLogin() {
-  var u = document.getElementById("inpUser").value.trim();
-  var p = document.getElementById("inpPass").value.trim();
-  var st = document.getElementById("loginStatus");
-  if (!u || !p) { st.style.color = "#ff3b30"; st.innerText = t("errLogin"); return; }
-
-  st.style.color = "#32ade6";
-  st.innerText = t("checkingAcc");
-
-  fetch("./user.json?t=" + Date.now())
-    .then(function(r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    })
-    .then(function(data) {
-      var isValid = Array.isArray(data) && data.some(function(acc) {
-        return acc.user === u && String(acc.pass) === p;
-      });
-
-      if (isValid) {
-        try {
-          localStorage.setItem("nt_logged_in", "1");
-          localStorage.setItem("nt_logged_user", u);
-        } catch (e) {}
-        document.getElementById("loginOverlay").style.display = "none";
-        st.innerText = "";
-        updateUserUI();
-      } else {
-        st.style.color = "#ff3b30";
-        st.innerText = t("errLogin");
-      }
-    })
-    .catch(function(err) {
-      st.style.color = "#ff3b30";
-      st.innerText = t("errConnect") + " (" + err.message + ")";
-    });
-}
-
-function doLogout() {
-  var msgConfirm = (curLang === "vi") ? "Bạn có chắc muốn đăng xuất?" : "Are you sure you want to log out?";
-  if (!confirm(msgConfirm)) return;
-  try {
-    localStorage.removeItem("nt_logged_in");
-    localStorage.removeItem("nt_logged_user");
-  } catch (e) {}
   document.getElementById("pan").classList.remove("open");
   document.getElementById("inpPass").value = "";
   updateUserUI();
@@ -1449,6 +1286,7 @@ function doLogout() {
 
 checkAuth();
 loadQualityPref();
+loadLocalPref();
 applyLang();
 if (document.getElementById("dStp")) document.getElementById("dStp").style.background = "#ff3b30";
 if (document.getElementById("dStpBurst")) document.getElementById("dStpBurst").style.background = "#ff3b30";
@@ -1459,6 +1297,13 @@ initAddress();
 setInterval(drawWM, 1000);
 syncOfflineQueue();
 window.addEventListener("online", syncOfflineQueue);
+window.addEventListener("beforeunload", function(e) {
+  if (isUploading) {
+    addUploadLog("Phiên tải lên", c.nm, "Đóng trình duyệt đột ngột", "Chưa hoàn thành");
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
 var pid = new URLSearchParams(location.search).get("folderId");
 if (pid) {
   m(t("openingFolder"));
