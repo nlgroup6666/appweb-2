@@ -110,15 +110,16 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
 </style>
 </head>
 <body>
+<body>
 <div id="loginOverlay" class="login-overlay">
   <div class="login-box">
     <div style="display:flex;justify-content:space-between;align-items:center">
       <strong id="lblLoginTitle" style="font-size:30px;font-weight:900;color:#ff4500;letter-spacing:-0.5px;text-shadow:0 1px 1px rgba(0,0,0,0.5)">Note Group</strong>
       <button type="button" class="mini-btn" style="background:#2c2c2e;border:1px solid #48484a" onclick="toggleLang()">🌐 VI / EN</button>
     </div>
-    <input type="text" id="inpUser" placeholder="Tên đăng nhập / Username" autocomplete="username">
+    <input type="text" id="inpUser" placeholder="Tên đăng nhập" autocomplete="username">
     <div style="position:relative;display:flex;align-items:center">
-      <input type="password" id="inpPass" placeholder="Mật khẩu / Password" autocomplete="current-password" style="padding-right:42px" onkeydown="if(event.key==='Enter')doLogin()">
+      <input type="password" id="inpPass" placeholder="Mật khẩu" autocomplete="current-password" style="padding-right:42px" onkeydown="if(event.key==='Enter')doLogin()">
       <button type="button" id="btnTogglePass" onclick="togglePass()" style="position:absolute;right:6px;background:transparent;padding:6px;color:#aaa;display:flex;align-items:center;justify-content:center">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
@@ -127,6 +128,7 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <div id="loginStatus" style="font-size:12px;color:#ff3b30;text-align:center;min-height:16px"></div>
   </div>
 </div>
+
 
 <div id="msg" onclick="clearStuckQueue()"></div>
 
