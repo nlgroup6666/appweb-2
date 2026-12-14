@@ -312,16 +312,28 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <label style="font-size:13px"><span id="lblOpacity">Độ mờ</span>: <span id="vO">100</span>%</label>
     <input type="range" id="rO" min="30" max="100" value="100" oninput="drawWM()">
   </div>
-    <div class="pane" id="p5">
-    <div style="font-size:13px;color:#ffcc00;font-weight:700;text-align:center">📊 Báo Cáo Drive & Quản Lý CMS</div>
-    <button type="button" class="blue" style="width:100%;padding:11px;font-size:13px" onclick="window.open('https://docs.google.com/spreadsheets/d/1wCRwdFHlhcyi5uauVIluATC_lXVl2m8kfNW1vfEgE4Y/edit?gid=852043186#gid=852043186')">🔗 Mở Google Sheets Nhật Ký</button>
-    <button type="button" class="green" style="width:100%;padding:11px;font-size:13px" onclick="runCmsAction('runReport')">1. Báo Cáo</button>
-    <button type="button" class="orange" style="width:100%;padding:11px;font-size:13px" onclick="runCmsAction('toggleSelect')">2. Chọn / Bỏ Chọn</button>
+      <div class="pane" id="p5">
+    <div id="lblCmsTitle" style="font-size:13px;color:#ffcc00;font-weight:700;text-align:center">📊 Báo Cáo Drive & Quản Lý CMS</div>
+    <button type="button" id="btnOpenSheets" class="blue" style="width:100%;padding:10px;font-size:13px" onclick="window.open('https://docs.google.com/spreadsheets/d/1wCRwdFHlhcyi5uauVIluATC_lXVl2m8kfNW1vfEgE4Y/edit?gid=852043186#gid=852043186')">🔗 Mở Google Sheets Nhật Ký</button>
+    <button type="button" id="btnRunReport" class="green" style="width:100%;padding:10px;font-size:13px" onclick="runCmsReport()">1. Báo Cáo</button>
+    <button type="button" id="btnToggleSelect" class="orange" style="width:100%;padding:10px;font-size:13px" onclick="loadCmsTaskList()">2. Chọn / Bỏ Chọn</button>
+
+    <div id="cmsDialogBox" style="display:none;flex-direction:column;gap:8px;background:#141416;padding:10px;border-radius:12px;border:1px solid #3a3a3c;margin-top:4px">
+      <div style="display:flex;gap:6px">
+        <button type="button" class="mini-btn blue" onclick="setCmsAll(true)">Tích tất cả</button>
+        <button type="button" class="mini-btn" onclick="setCmsAll(false)">Bỏ chọn</button>
+        <input type="text" id="inpCmsSearch" placeholder="Tìm tên KH..." oninput="filterCmsTasks()" style="padding:6px 8px;font-size:12px">
+      </div>
+      <div id="cmsTaskList" style="max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:4px"></div>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="mini-btn" style="flex:1;background:#2c2c2e;border:1px solid #34c759;color:#34c759;padding:8px" onclick="submitCmsTasks(false)">Chỉ Lưu Tích Chọn</button>
+        <button type="button" class="mini-btn green" style="flex:1.3;padding:8px" onclick="submitCmsTasks(true)">Lưu & Xuất Báo Cáo</button>
+      </div>
+    </div>
   </div>
-
 </div>
-
 <script>
+
 const dict = {
   vi: {
     appTitle: "Note Group",
