@@ -254,7 +254,7 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
 
 <div id="pan" class="panel">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px">
-    <span id="lblSettingsTitle" style="font-weight:700;font-size:15px;flex:1">Cài đặt & Phân quyền</span>
+    <span id="lblSettingsTitle" style="font-weight:700;font-size:15px;flex:1">Cài đặt & CMS</span>
     <button type="button" id="btnSettingsDone" class="blue mini-btn" onclick="tPan()">Xong</button>
   </div>
   <div id="userAccountBar" style="display:flex;justify-content:space-between;align-items:center;background:#2c2c2e;padding:8px 12px;border-radius:10px;margin-bottom:10px;border:1px solid rgba(255,255,255,.1)">
@@ -267,7 +267,7 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <button type="button" id="tabSize" class="tab" onclick="tab(2,this)">Cỡ chữ</button>
     <button type="button" id="tabAddr" class="tab active" onclick="tab(3,this)">Địa chỉ</button>
     <button type="button" id="tabOpacity" class="tab" onclick="tab(4,this)">Độ mờ</button>
-    <button type="button" id="tabPerm" class="tab" onclick="tab(5,this);loadPerms()">Phân quyền</button>
+    <button type="button" id="tabPerm" class="tab" onclick="tab(5,this);loadPerms()">CMS</button>
     <button type="button" id="tabLogs" class="tab" onclick="tab(6,this);renderLogs()">Nhật ký</button>
   </div>
   <div class="pane" id="p0">
@@ -278,7 +278,7 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
       <button type="button" id="btnBotRight" onclick="sPos('pos-br')">Dưới Phải</button>
     </div>
   </div>
-  <div class="pane" id="p1">
+    <div class="pane" id="p1">
     <div class="row">
       <span id="lblImgQuality">Chất lượng upload</span>
       <select id="sQuality" onchange="saveQualityPref()" style="max-width:58%;padding:7px 8px;font-size:13px">
@@ -289,7 +289,6 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <div class="row"><span id="lblDateTime">Ngày & Giờ</span><input type="checkbox" id="cD" checked onchange="drawWM()"></div>
     <div class="row"><span id="lblGpsCoord">Tọa độ GPS</span><input type="checkbox" id="cG" onchange="drawWM()"></div>
     <div class="row"><span id="lblAddrBuilding">Địa chỉ</span><input type="checkbox" id="cN" checked onchange="drawWM()"></div>
-    <div class="row"><span id="lblAutoSaveSafari">Tự lưu ảnh về điện thoại</span><input type="checkbox" id="cSaveLocal" onchange="saveLocalPref()"></div>
   </div>
   <div class="pane" id="p2">
     <label style="font-size:13px"><span id="lblFontSize">Cỡ chữ</span>: <span id="vS">14</span>px</label>
@@ -315,19 +314,11 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <label style="font-size:13px"><span id="lblOpacity">Độ mờ</span>: <span id="vO">100</span>%</label>
     <input type="range" id="rO" min="30" max="100" value="100" oninput="drawWM()">
   </div>
-  <div class="pane" id="p5">
-    <div id="permFolderTitle" style="font-size:12px;color:#ffcc00;font-weight:700">Chưa chọn Folder để phân quyền</div>
-    <div style="display:flex;gap:6px">
-      <input type="email" id="inpPermEmail" placeholder="Nhập Gmail thợ hoặc khách..." style="flex:2;font-size:13px">
-      <select id="selPermRole" style="flex:1;font-size:12px;padding:8px">
-        <option id="optRoleEditor" value="editor">Thợ</option>
-        <option id="optRoleViewer" value="viewer">Xem</option>
-      </select>
-    </div>
-    <button type="button" id="btnGrantPerm" class="green" onclick="addPermEmail()">+ Cấp quyền Email này</button>
-    <div id="permList" style="display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto;margin-top:4px"></div>
+    <div class="pane" id="p5">
+    <div style="font-size:13px;color:#ffcc00;font-weight:700;text-align:center">📁 Kho lưu trữ & Quản lý CMS</div>
+    <button type="button" class="blue" style="width:100%;padding:12px;font-size:14px" onclick="window.open('https://drive.google.com/drive/folders/1oY-kM427Kji7B0FkGisBnq6bsxSDW_5g')">🔗 Mở Thư Mục CMS Trên Drive</button>
   </div>
-  <div class="pane" id="p6">
+    <div class="pane" id="p6">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
       <span id="logSummary" style="font-size:12px;color:#ffcc00;font-weight:700">Chưa có tác vụ lỗi</span>
       <button type="button" class="blue mini-btn" onclick="syncOfflineQueue()">🔄 Tải lại</button>
@@ -358,7 +349,7 @@ const dict = {
     btnCollapse: "Thu gọn ▲",
     btnCaptureMore: "⚡ Chụp thêm",
     btnSaveDrive: "Lưu Drive",
-    settingsTitle: "Cài đặt & Phân quyền",
+    settingsTitle: "Cài đặt & CMS",
     camLink: "📷 Link Chụp",
     btnDone: "Xong",
     tabPos: "Vị trí",
@@ -366,7 +357,7 @@ const dict = {
     tabSize: "Cỡ chữ",
     tabAddr: "Địa chỉ",
     tabOpacity: "Độ mờ",
-    tabPerm: "Phân quyền",
+    tabPerm: "CMS",
     tabLogs: "Nhật ký",
     topLeft: "Trên Trái",
     topRight: "Trên Phải",
@@ -385,7 +376,7 @@ const dict = {
     getGps: "1. Vị trí GPS",
     manualAdd: "2. Add thủ công",
     selectNearby: "-- Chọn tên tòa nhà hoặc địa chỉ lân cận --",
-    noFolderPerm: "Chưa chọn Folder để phân quyền",
+    noFolderPerm: "Chưa chọn Folder để CMS",
     roleEditor: "Thợ",
     roleViewer: "Xem",
     grantBtn: "+ Cấp quyền Email này",
@@ -1477,7 +1468,7 @@ function autoAddressGPS(silent) {
 function loadPerms() {
   var titleEl = document.getElementById("permFolderTitle"), listEl = document.getElementById("permList");
   if (!c.id) { titleEl.innerText = t("noFolderPerm"); listEl.innerHTML = ""; return; }
-  titleEl.innerText = "📁 Đang phân quyền cho: " + c.nm;
+  titleEl.innerText = "📁 Đang CMS cho: " + c.nm;
   listEl.innerText = "Đang tải danh sách Email...";
   fetch(API + "?action=getPermissions&folderId=" + c.id).then(function(r) { return r.json(); }).then(function(res) {
     if (!res || !res.success) { listEl.innerText = "Chưa cập nhật Deploy Apps Script!"; return; }
