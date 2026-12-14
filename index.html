@@ -862,7 +862,7 @@ async function syncOfflineQueue() {
     var hasOrig = queue.some(function(j) { return j.qualityMode === "original"; });
     var CONCURRENCY = hasOrig ? 3 : 6;
 
-    m("Đang tải: 0/" + total + " (" + Math.min(CONCURRENCY, total) + ")");
+    m("Đang tải: 0/" + total + );
 
     async function worker() {
       while (cursor < queue.length) {
