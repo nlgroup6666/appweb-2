@@ -266,7 +266,7 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <button type="button" id="tabSize" class="tab" onclick="tab(2,this)">Cỡ chữ</button>
     <button type="button" id="tabAddr" class="tab active" onclick="tab(3,this)">Địa chỉ</button>
     <button type="button" id="tabOpacity" class="tab" onclick="tab(4,this)">Độ mờ</button>
-    <button type="button" id="tabPerm" class="tab" onclick="window.open('https://drive.google.com/drive/folders/1oY-kM427Kji7B0FkGisBnq6bsxSDW_5g')">CMS</button>
+    <button type="button" id="tabPerm" class="tab" onclick="tab(5,this)">CMS</button>
   </div>
   <div class="pane" id="p0">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -312,6 +312,13 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <label style="font-size:13px"><span id="lblOpacity">Độ mờ</span>: <span id="vO">100</span>%</label>
     <input type="range" id="rO" min="30" max="100" value="100" oninput="drawWM()">
   </div>
+    <div class="pane" id="p5">
+    <div style="font-size:13px;color:#ffcc00;font-weight:700;text-align:center">📊 Báo Cáo Drive & Quản Lý CMS</div>
+    <button type="button" class="blue" style="width:100%;padding:11px;font-size:13px" onclick="window.open('https://docs.google.com/spreadsheets/d/1wCRwdFHlhcyi5uauVIluATC_lXVl2m8kfNW1vfEgE4Y/edit?gid=852043186#gid=852043186')">🔗 Mở Google Sheets Nhật Ký</button>
+    <button type="button" class="green" style="width:100%;padding:11px;font-size:13px" onclick="runCmsAction('runReport')">1. Báo Cáo</button>
+    <button type="button" class="orange" style="width:100%;padding:11px;font-size:13px" onclick="runCmsAction('toggleSelect')">2. Chọn / Bỏ Chọn</button>
+  </div>
+
 </div>
 
 <script>
@@ -1221,7 +1228,34 @@ function onFiles(inp) {
   nextFile();
 }
 
-function lDrv() { if (!c.url) return alert(t("alertSelectFirst")); prompt(t("promptDrvLink"), c.url); }
+      rd.readAsDataURL(file);
+    }
+  }
+  nextFile();
+}
+
+function lDrv() {
+  window.open("https://google.com", "_blank");
+}
+
+function runCmsAction(cmd) {
+  m("Đang gửi lệnh tới Google Sheets...");
+  fetch(API + "?action=" + cmd)
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+      m("");
+      if (res && res.success) {
+        alert("✓ " + (res.message || "Đã thực hiện thành công!"));
+      } else {
+        alert("⚠ " + ((res && res.error) || "Chưa kết nối được hàm trên Apps Script!"));
+      }
+    })
+    .catch(function(err) {
+      m("");
+      alert(t("errConnect") + ": " + err.message);
+    });
+}
+
 function oImg() { if (c.img) window.open(c.img, "_blank"); }
 function tPan() { var pan = document.getElementById("pan"), isOpen = pan.classList.toggle("open"); if (!isOpen && c.id) toggleDrawer(false); }
 function tab(i, el) {
