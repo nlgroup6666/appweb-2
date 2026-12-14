@@ -14,7 +14,7 @@
 .login-box input:focus{border-color:#007aff}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,sans-serif;-webkit-tap-highlight-color:transparent}
 body{background:#000;color:#fff;height:100dvh;width:100vw;overflow:hidden;position:relative;user-select:none}
-#msg{position:fixed;top:max(54px,calc(env(safe-area-inset-top) + 46px));left:50%;transform:translateX(-50%);background:rgba(0,122,255,.94);color:#fff;padding:6px 14px;border-radius:16px;font-size:12px;font-weight:700;z-index:120;display:none;box-shadow:0 4px 12px rgba(0,0,0,.5);white-space:nowrap;cursor:pointer}
+#msg{position:fixed;top:max(54px,calc(env(safe-area-inset-top) + 46px));left:50%;transform:translateX(-50%);background:rgba(0,122,255,.94);color:#fff;padding:6px 14px;border-radius:16px;font-size:12px;font-weight:700;z-index:120;display:none;box-shadow:0 4px 12px rgba(0,0,0,.5);white-space:nowrap}
 .cam-stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000;z-index:1}
 .box{position:relative;width:100%;height:100%;background:#111;overflow:hidden;display:flex;align-items:center;justify-content:center}
 #pImg{width:100%;height:100%;object-fit:contain;display:none}
@@ -113,7 +113,7 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
   </div>
 </div>
 
-<div id="msg" onclick="openLogTab()"></div>
+<div id="msg"></div>
 <canvas id="cv" style="display:none"></canvas>
 <input type="file" id="ncam" accept="image/*" capture="environment" style="display:none" onchange="onFiles(this)">
 <input type="file" id="ngal" accept="image/*" multiple style="display:none" onchange="onFiles(this)">
@@ -191,9 +191,9 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <button type="button" id="btnToggleReview" class="mini-btn" style="background:#2c2c2e;padding:4px 8px;font-size:11px" onclick="toggleFullPreview()">Ẩn xuống ▾</button>
   </div>
   <div id="reviewStrip" class="review-strip"></div>
-  <div style="display:flex;gap:6px">
-    <button type="button" id="btnSavePhone" class="blue" style="flex:1;font-size:12px" onclick="saveBatchToPhone(stagedPhotos)">💾 Lưu máy</button>
-    <button type="button" id="btnConfirmUpload" class="green" style="flex:1.4;font-size:13px" onclick="confirmUploadAll()">Lưu Drive (0)</button>
+  <div style="display:flex;gap:8px">
+    <button type="button" id="btnSavePhone" class="blue" style="flex:1;font-size:13px;padding:10px" onclick="saveBatchToPhone(stagedPhotos)">💾 Lưu máy</button>
+    <button type="button" id="btnConfirmUpload" class="green" style="flex:1.4;font-size:14px;padding:10px" onclick="confirmUploadAll()">Lưu Drive (0)</button>
   </div>
 </div>
 
@@ -314,7 +314,6 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
   </div>
 </div>
 
-
 <script>
 const dict = {
   vi: {
@@ -330,10 +329,8 @@ const dict = {
     selPoint: "3. Chọn Điểm Chụp...",
     btnCreate: "+ Tạo",
     btnCollapse: "Thu gọn ▲",
-    btnCaptureMore: "⚡ Chụp thêm",
     btnSaveDrive: "Lưu Drive",
     settingsTitle: "Cài đặt & CMS",
-    camLink: "📷 Link Chụp",
     btnDone: "Xong",
     tabPos: "Vị trí",
     tabContent: "Nội dung",
@@ -341,7 +338,6 @@ const dict = {
     tabAddr: "Địa chỉ",
     tabOpacity: "Độ mờ",
     tabPerm: "CMS",
-    tabLogs: "Nhật ký",
     topLeft: "Trên Trái",
     topRight: "Trên Phải",
     botLeft: "Dưới Trái",
@@ -352,27 +348,17 @@ const dict = {
     dateTime: "Ngày & Giờ",
     gpsCoord: "Tọa độ GPS",
     addrBuilding: "Địa chỉ",
-    autoSaveSafari: "Tự lưu ảnh về điện thoại",
     whiteText: "Chữ Trắng",
     yellowText: "Chữ Vàng",
     cyanText: "Chữ Xanh Ngọc",
     getGps: "1. Vị trí GPS",
     manualAdd: "2. Add thủ công",
     selectNearby: "-- Chọn tên tòa nhà hoặc địa chỉ lân cận --",
-    noFolderPerm: "Chưa chọn Folder để CMS",
-    roleEditor: "Thợ",
-    roleViewer: "Xem",
-    grantBtn: "+ Cấp quyền Email này",
     alertSelectFirst: "Chọn thư mục trước!",
-    promptCamLink: "Gửi LINK MỞ THẲNG CAMERA này cho thợ đi chụp:",
     promptDrvLink: "Gửi LINK GOOGLE DRIVE này cho khách hàng nghiệm thu:",
     errConnect: "Lỗi kết nối",
-    errInvalidEmail: "Vui lòng nhập địa chỉ Email hợp lệ",
     errLogin: "Sai Tên đăng nhập hoặc Mật khẩu",
     checkingAcc: "Đang kiểm tra tài khoản...",
-    grantingPerm: "Đang cấp quyền cho",
-    grantSuccess: "Đã cấp quyền thành công cho",
-    revokingPerm: "Đang xóa quyền...",
     openingFolder: "Đang mở thư mục...",
     placeholderNewFolder: "Hoặc nhập tên tạo Folder mới..."
   },
@@ -389,18 +375,15 @@ const dict = {
     selPoint: "3. Select Shooting Point...",
     btnCreate: "+ Create",
     btnCollapse: "Collapse ▲",
-    btnCaptureMore: "⚡ Capture More",
     btnSaveDrive: "Save to Drive",
-    settingsTitle: "Settings & Permissions",
-    camLink: "📷 Camera Link",
+    settingsTitle: "Settings & CMS",
     btnDone: "Done",
     tabPos: "Position",
     tabContent: "Content",
     tabSize: "Font Size",
     tabAddr: "Address",
     tabOpacity: "Opacity",
-    tabPerm: "Permissions",
-    tabLogs: "Logs",
+    tabPerm: "CMS",
     topLeft: "Top Left",
     topRight: "Top Right",
     botLeft: "Bottom Left",
@@ -411,27 +394,17 @@ const dict = {
     dateTime: "Date & Time",
     gpsCoord: "GPS Coordinates",
     addrBuilding: "Address / Building Name",
-    autoSaveSafari: "Auto-save to Phone",
     whiteText: "White Text",
     yellowText: "Yellow Text",
     cyanText: "Cyan Text",
     getGps: "1. Get GPS Location",
     manualAdd: "✍ 2. Manual Input",
     selectNearby: "-- Select building name or nearby address --",
-    noFolderPerm: "No folder selected for permissions",
-    roleEditor: "Photographer",
-    roleViewer: "View",
-    grantBtn: "Grant Access to This Email",
     alertSelectFirst: "Please select a folder first!",
-    promptCamLink: "Send this DIRECT CAMERA LINK to the photographer:",
     promptDrvLink: "Send this GOOGLE DRIVE LINK to the client for inspection:",
     errConnect: "Connection error",
-    errInvalidEmail: "Please enter a valid email address",
     errLogin: "Invalid username or password",
     checkingAcc: "Checking account...",
-    grantingPerm: "Granting permission to",
-    grantSuccess: "Permission successfully granted to",
-    revokingPerm: "Removing access...",
     openingFolder: "Opening folder...",
     placeholderNewFolder: "Or enter name to create new Folder..."
   }
@@ -460,10 +433,8 @@ function applyLang() {
   setTxt("btnCreateFolder", t("btnCreate"));
   if (document.getElementById("txt")) document.getElementById("txt").placeholder = t("placeholderNewFolder");
   setTxt("btnCollapseDrawer", t("btnCollapse"));
-  setTxt("btnCaptureMore", t("btnCaptureMore"));
   setTxt("btnConfirmUpload", t("btnSaveDrive") + " (" + stagedPhotos.length + ")");
   setTxt("lblSettingsTitle", t("settingsTitle"));
-  setTxt("btnCamLink", t("camLink"));
   setTxt("btnSettingsDone", t("btnDone"));
   setTxt("tabPos", t("tabPos"));
   setTxt("tabContent", t("tabContent"));
@@ -471,7 +442,6 @@ function applyLang() {
   setTxt("tabAddr", t("tabAddr"));
   setTxt("tabOpacity", t("tabOpacity"));
   setTxt("tabPerm", t("tabPerm"));
-  setTxt("tabLogs", t("tabLogs"));
   setTxt("btnTopLeft", t("topLeft"));
   setTxt("btnTopRight", t("topRight"));
   setTxt("btnBotLeft", t("botLeft"));
@@ -482,7 +452,6 @@ function applyLang() {
   setTxt("lblDateTime", t("dateTime"));
   setTxt("lblGpsCoord", t("gpsCoord"));
   setTxt("lblAddrBuilding", t("addrBuilding"));
-  setTxt("lblAutoSaveSafari", t("autoSaveSafari"));
   setTxt("lblFontSize", t("tabSize"));
   setTxt("optWhite", t("whiteText"));
   setTxt("optYellow", t("yellowText"));
@@ -490,10 +459,6 @@ function applyLang() {
   setTxt("btnAutoGPS", t("getGps"));
   setTxt("btnManualAdd", t("manualAdd"));
   setTxt("lblOpacity", t("tabOpacity"));
-  if (!c.id) setTxt("permFolderTitle", t("noFolderPerm"));
-  setTxt("optRoleEditor", t("roleEditor"));
-  setTxt("optRoleViewer", t("roleViewer"));
-  setTxt("btnGrantPerm", t("grantBtn"));
 }
 
 var API = "https://script.google.com/macros/s/AKfycbwXaft3EPMPrdYJS876ThIBEENEo1UxUmZiU3mhgvccoXOrngPyS-zVsUwzXARb7PM5/exec";
@@ -512,21 +477,6 @@ function loadQualityPref() {
     var saved = localStorage.getItem("nt_img_quality");
     var el = document.getElementById("sQuality");
     if (saved && el) el.value = saved;
-  } catch (e) {}
-}
-
-function saveLocalPref() {
-  try {
-    var chk = document.getElementById("cSaveLocal");
-    localStorage.setItem("nt_save_local", chk && chk.checked ? "1" : "0");
-  } catch (e) {}
-}
-
-function loadLocalPref() {
-  try {
-    var saved = localStorage.getItem("nt_save_local");
-    var chk = document.getElementById("cSaveLocal");
-    if (saved === "1" && chk) chk.checked = true;
   } catch (e) {}
 }
 
@@ -807,17 +757,8 @@ function getNextImgName() {
   return "IMG_" + seq + ".JPG";
 }
 
-function getUploadLogs() {
-  try {
-    return JSON.parse(localStorage.getItem("nt_upload_logs") || "[]");
-  } catch (e) {
-    return new Array();
-  }
-}
-
 function addUploadLog(fileName, folderName, reason, statusText, inputCount) {
   try {
-    var logs = getUploadLogs();
     var d = new Date(), p = function(n) { return n < 10 ? "0" + n : n; };
     var timeStr = p(d.getHours()) + ":" + p(d.getMinutes()) + " " + p(d.getDate()) + "/" + (d.getMonth() + 1);
     var curUser = "";
@@ -838,12 +779,6 @@ function addUploadLog(fileName, folderName, reason, statusText, inputCount) {
       reason: reason || ""
     };
 
-    logs.unshift(entry);
-    if (logs.length > 50) logs.length = 50;
-    localStorage.setItem("nt_upload_logs", JSON.stringify(logs));
-    var p6 = document.getElementById("p6");
-    if (p6 && p6.classList.contains("active")) renderLogs();
-
     if (navigator.onLine) {
       fetch(API, {
         method: "POST",
@@ -853,78 +788,6 @@ function addUploadLog(fileName, folderName, reason, statusText, inputCount) {
       }).catch(function() {});
     }
   } catch (e) {}
-}
-
-function openLogTab() {
-  var pan = document.getElementById("pan");
-  var tabBtn = document.getElementById("tabLogs");
-  if (pan && !pan.classList.contains("open")) pan.classList.add("open");
-  if (tabBtn) tab(6, tabBtn);
-  renderLogs();
-}
-
-async function renderLogs() {
-  var sumEl = document.getElementById("logSummary");
-  var listEl = document.getElementById("logList");
-  if (!sumEl || !listEl) return;
-
-  var pendingJobs = await getAllOfflineJobs();
-  var logs = getUploadLogs();
-  sumEl.innerText = "Chưa xong: " + pendingJobs.length + " ảnh | Lịch sử: " + logs.length;
-  listEl.innerHTML = "";
-
-  if (pendingJobs.length === 0 && logs.length === 0) {
-    listEl.innerText = "✓ Tất cả ảnh đều đã tải lên hoàn tất.";
-    return;
-  }
-
-  pendingJobs.forEach(function(job) {
-    var item = document.createElement("div");
-    item.style.cssText = "background:#2c2c2e;padding:6px 8px;border-radius:8px;border-left:3px solid #ff9f0a;white-space:pre-wrap";
-    var fName = (job.payload && job.payload.fileName) ? job.payload.fileName : "Ảnh chờ";
-    var fFolder = job.folderName || "Thư mục đã chọn";
-    item.innerText = "⏳ Chưa hoàn thành: " + fName + " ➔ " + fFolder + (job.lastError ? ("\n   Nguyên nhân: " + job.lastError) : "");
-    listEl.appendChild(item);
-  });
-
-  logs.forEach(function(lg) {
-    var isOk = (lg.status || "").indexOf("Hoàn thành") === 0;
-    var item = document.createElement("div");
-    item.style.cssText = isOk
-      ? "background:#172b1e;padding:6px 8px;border-radius:8px;border-left:3px solid #34c759;color:#a8f5be;white-space:pre-wrap"
-      : "background:#251a1a;padding:6px 8px;border-radius:8px;border-left:3px solid #ff3b30;color:#ffb3b0;white-space:pre-wrap";
-    item.innerText = (isOk ? "✅ [" : "❌ [") + lg.time + "] " + lg.folder + (lg.inputCount ? (" (SL: " + lg.inputCount + ")") : "") + "\n   ➔ " + lg.status + " (" + lg.user + ")";
-    listEl.appendChild(item);
-  });
-}
-
-function copyUploadLogs() {
-  var logs = getUploadLogs();
-  if (!logs.length) return alert("Chưa có dòng log nào để copy!");
-  var text = logs.map(function(l) {
-    return "[" + l.time + "] " + l.folder + " | SL: " + (l.inputCount || 0) + " | " + l.status + " | " + l.user;
-  }).join("\n");
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(function() { alert("✓ Đã copy toàn bộ nhật ký!"); });
-  } else {
-    prompt("Copy nội dung log bên dưới:", text);
-  }
-}
-
-function clearStuckQueue() {
-  if (!confirm("Xóa sạch toàn bộ ảnh đang kẹt và nhật ký trên máy?")) return;
-  try { localStorage.removeItem("nt_upload_logs"); } catch (e) {}
-  dbPromise.then(function(db) {
-    if (!db) return;
-    var tx = db.transaction("queue", "readwrite");
-    tx.objectStore("queue").clear();
-    tx.oncomplete = function() {
-      isUploading = false;
-      m("✓ Đã xóa sạch hàng đợi & log!");
-      renderLogs();
-      setTimeout(function() { m(""); }, 2000);
-    };
-  });
 }
 
 function fetchWithTimeout(url, options, ms) {
@@ -966,7 +829,7 @@ async function syncOfflineQueue() {
 
   if (!navigator.onLine) {
     addUploadLog(queue.length + " ảnh", c.nm, "Thiết bị đang ngoại tuyến", "Chưa hoàn thành", queue.length);
-    m("📴 Mất mạng: " + queue.length + " ảnh (Chạm xem Log)");
+    m("📴 Mất mạng: " + queue.length + " ảnh");
     return;
   }
 
@@ -1004,7 +867,6 @@ async function syncOfflineQueue() {
           var errMsg = (!navigator.onLine)
             ? "Mất kết nối mạng"
             : (err && err.name === "AbortError" ? "Quá thời gian chờ (Timeout)" : (err.message || "Lỗi mạng/Server"));
-          job.lastError = errMsg;
           addUploadLog(job.payload.fileName, job.folderName, errMsg, "Chưa hoàn thành", total);
         }
       }
@@ -1023,15 +885,14 @@ async function syncOfflineQueue() {
       setTimeout(function() { m(""); }, 1500);
     } else if (!navigator.onLine) {
       addUploadLog("Còn lại " + remaining.length + " ảnh", batchFolderName, "Tạm dừng do mất mạng", "Chưa hoàn thành", total);
-      m("📴 Mất mạng: còn " + remaining.length + " ảnh (Chạm xem Log)");
+      m("📴 Mất mạng: còn " + remaining.length + " ảnh");
     } else {
-      m("⚠ Chưa hoàn thành " + remaining.length + " ảnh (Chạm xem Log)");
+      m("⚠ Chưa hoàn thành " + remaining.length + " ảnh");
     }
   } finally {
     isUploading = false;
   }
 }
-
 
 function detectUltraWideLens() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
@@ -1242,14 +1103,9 @@ function confirmUploadAll() {
   var list = stagedPhotos.slice();
   var qEl = document.getElementById("sQuality");
   var qMode = qEl ? qEl.value : "1920";
-  var shouldSaveLocal = document.getElementById("cSaveLocal") ? document.getElementById("cSaveLocal").checked : false;
   stagedPhotos = new Array();
   if (isReviewHidden) toggleFullPreview();
   renderReviewTray();
-
-  if (shouldSaveLocal) {
-    saveBatchToPhone(list);
-  }
 
   var chain = Promise.resolve();
   list.forEach(function(du) {
@@ -1365,7 +1221,6 @@ function onFiles(inp) {
   nextFile();
 }
 
-function lCam() { if (!c.id) return alert(t("alertSelectFirst")); prompt(t("promptCamLink"), location.href.split("?").shift() + "?folderId=" + c.id); }
 function lDrv() { if (!c.url) return alert(t("alertSelectFirst")); prompt(t("promptDrvLink"), c.url); }
 function oImg() { if (c.img) window.open(c.img, "_blank"); }
 function tPan() { var pan = document.getElementById("pan"), isOpen = pan.classList.toggle("open"); if (!isOpen && c.id) toggleDrawer(false); }
@@ -1446,60 +1301,6 @@ function autoAddressGPS(silent) {
     if (!silent) m("Đang tải danh sách địa chỉ lân cận...");
     reverseGeocodeVN(lastLat, lastLon, silent);
   }, function(err) { if (!silent) { m(""); alert("Safari chưa cấp quyền GPS (Mã lỗi: " + err.code + ")!"); } }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
-}
-
-function loadPerms() {
-  var titleEl = document.getElementById("permFolderTitle"), listEl = document.getElementById("permList");
-  if (!c.id) { titleEl.innerText = t("noFolderPerm"); listEl.innerHTML = ""; return; }
-  titleEl.innerText = "📁 Đang CMS cho: " + c.nm;
-  listEl.innerText = "Đang tải danh sách Email...";
-  fetch(API + "?action=getPermissions&folderId=" + c.id).then(function(r) { return r.json(); }).then(function(res) {
-    if (!res || !res.success) { listEl.innerText = "Chưa cập nhật Deploy Apps Script!"; return; }
-    listEl.innerHTML = "";
-    if (res.owner) {
-      var rowOwn = document.createElement("div");
-      rowOwn.style.cssText = "display:flex;justify-content:space-between;align-items:center;background:#2c2c2e;padding:8px 10px;border-radius:8px;font-size:12px";
-      rowOwn.innerText = "👑 " + res.owner + " (Chủ sở hữu)";
-      listEl.appendChild(rowOwn);
-    }
-    var users = res.users || new Array();
-    if (!users.length && !res.owner) {
-      listEl.innerText = "Chưa chia sẻ cho Email nào.";
-      return;
-    }
-    users.forEach(function(u) {
-      var row = document.createElement("div");
-      row.style.cssText = "display:flex;justify-content:space-between;align-items:center;background:#2c2c2e;padding:8px 10px;border-radius:8px;font-size:12px";
-      var info = document.createElement("span");
-      info.innerText = u.email + " (" + (u.role === "Editor" ? t("roleEditor") : t("roleViewer")) + ")";
-      var del = document.createElement("button");
-      del.type = "button";
-      del.style.cssText = "background:#ff3b30;padding:4px 8px;font-size:11px";
-      del.innerText = "Xóa";
-      del.onclick = function() { removePermEmail(u.email); };
-      row.appendChild(info);
-      row.appendChild(del);
-      listEl.appendChild(row);
-    });
-  }).catch(function() { listEl.innerText = t("errConnect") + "!"; });
-}
-
-function addPermEmail() {
-  if (!c.id) return alert(t("alertSelectFirst"));
-  var inp = document.getElementById("inpPermEmail"), email = inp.value.trim(), role = document.getElementById("selPermRole").value;
-  if (!email || email.indexOf("@") === -1) return alert(t("errInvalidEmail"));
-  m(t("grantingPerm") + " " + email + "...");
-  fetch(API + "?action=addPermission&folderId=" + c.id + "&email=" + encodeURIComponent(email) + "&role=" + role).then(function(r) { return r.json(); }).then(function(res) {
-    m("");
-    if (res && res.success) { inp.value = ""; loadPerms(); alert("✓ " + t("grantSuccess") + ": " + email); }
-    else alert("Lỗi cấp quyền!");
-  }).catch(function(e) { m(""); alert(t("errConnect") + ": " + e.message); });
-}
-
-function removePermEmail(email) {
-  if (!c.id || !confirm("Thu hồi quyền truy cập của " + email + "?")) return;
-  m(t("revokingPerm"));
-  fetch(API + "?action=removePermission&folderId=" + c.id + "&email=" + encodeURIComponent(email)).then(function(r) { return r.json(); }).then(function() { m(""); loadPerms(); }).catch(function() { m(""); });
 }
 
 function toggleLang() {
@@ -1588,7 +1389,6 @@ function doLogout() {
 
 checkAuth();
 loadQualityPref();
-loadLocalPref();
 applyLang();
 if (document.getElementById("dStp")) document.getElementById("dStp").style.background = "#ff3b30";
 if (document.getElementById("dStpBurst")) document.getElementById("dStpBurst").style.background = "#ff3b30";
@@ -1601,7 +1401,7 @@ syncOfflineQueue();
 window.addEventListener("online", syncOfflineQueue);
 window.addEventListener("beforeunload", function(e) {
   if (isUploading) {
-    addUploadLog("Phiên tải lên", c.nm, "Đóng trình duyệt đột ngột", "Chưa hoàn thành");
+    addUploadLog("Phiên tải lên", c.nm, "Đóng trình duyệt đột ngột", "Chưa hoàn thành", "");
     e.preventDefault();
     e.returnValue = "";
   }
