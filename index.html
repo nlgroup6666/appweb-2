@@ -292,7 +292,7 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <!-- Tab 1: Nội dung -->
     <div id="p1" class="pane">
       <div class="row"><span id="lblDateTime">Ngày & Giờ</span><input type="checkbox" id="cD" checked onchange="drawWM()"></div>
-      <div class="row"><span id="lblGpsCoord">Tọa độ GPS</span><input type="checkbox" id="cG" checked onchange="toggleGPS()"></div>
+      <div class="row"><span id="lblGpsCoord">Tọa độ GPS</span><input type="checkbox" id="cG" onchange="toggleGPS()"></div>
       <div class="row"><span id="lblAddrBuilding">Địa chỉ</span><input type="checkbox" id="cA" checked onchange="drawWM()"></div>
       <div class="row"><span id="lblAutoSaveSafari">Tự tải file về Safari</span><input type="checkbox" id="cSaveLocal"></div>
     </div>
@@ -311,13 +311,13 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <!-- Tab 3: Địa chỉ & GPS -->
     <div id="p3" class="pane">
       <div style="display:flex;gap:6px">
-        <button type="button" id="btnAutoGPS" class="blue" style="flex:1" onclick="isManualMode=false;autoAddressGPS(false)">1. Vị trí GPS</button>
-        <button type="button" id="btnManualAdd" style="flex:1" onclick="isManualMode=true;document.getElementById('tN').focus()">2. Add thủ công</button>
+        <button type="button" id="btnAutoGPS" class="blue" style="flex:1" onclick="switchAutoGPS()">1. Vị trí GPS</button>
+        <button type="button" id="btnManualAdd" style="flex:1" onclick="switchManualAdd()">2. Add thủ công</button>
       </div>
       <select id="nearbyList" onchange="pickNearbyAddr()">
         <option value="">-- Chọn tên tòa nhà hoặc địa chỉ lân cận --</option>
       </select>
-      <textarea id="tN" rows="3" placeholder="Địa chỉ / Ghi chú hiển thị trên ảnh..." oninput="drawWM()"></textarea>
+      <textarea id="tN" rows="3" placeholder="Địa chỉ / Ghi chú hiển thị trên ảnh..." oninput="onAddrTyping()"></textarea>
     </div>
 
     <!-- Tab 4: Độ mờ -->
@@ -513,9 +513,9 @@ function applyLang() {
 }
 
 var API = "https://script.google.com/macros/s/AKfycbx4iIjeCWNeguaCPmdSli3a__9fKDf1iiGdvM3WiOdLktVZEtAlvjL34Q997x3raT8E/exec";
-var c = { id: "", nm: "", url: "", curParent: "", lv3List: [], img: "", r: false, s: false, p: "pos-br", g: "GPS: Đang định vị..." };
+var c = { id: "", nm: "", url: "", curParent: "", lv3List: [], img: "", r: false, s: false, p: "pos-br", g: "GPS: Chưa cập nhật" };
 var isManualMode = false, lastLat = 0, lastLon = 0, gpsWatchId = null, bestAccuracy = 9999;
-var stagedPhotos = [], isUploading = false, totalSaved = 0, isSnapping = false;
+var stagedPhotos = [], stagedProcessedPhotos = [], stagedSourceNames = [], isUploading = false, syncAgainRequested = false, totalSaved = 0, isSnapping = false;
 var burstStream = null, burstFront = false, burstZoom = 1, ultraWideId = null;
 function m(t) { var b = document.getElementById("msg"); if (!t) { b.style.display = "none"; return; } b.innerText = t; b.style.display = "block"; }
 function toggleDrawer(forceState) { var d = document.getElementById("folderDrawer"); if (typeof forceState === "boolean") d.classList.toggle("collapsed", !forceState); else d.classList.toggle("collapsed"); }
@@ -664,11 +664,60 @@ function reverseGeocodeVN(lat, lon, silent) {
     .then(function(r) { return r.json(); })
     .then(function(res) { if (res && res.success && Array.isArray(res.addresses)) mergedList = mergedList.concat(res.addresses); })
     .catch(function() {});
-  var osmReq = fetch("https://openstreetmap.org" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) + "&zoom=18&addressdetails=1&accept-language=vi")
+  var osmReq = fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) + "&zoom=18&addressdetails=1&accept-language=vi")
     .then(function(r) { return r.json(); })
     .then(function(data) { if (data && data.display_name) mergedList.push(data.display_name); })
     .catch(function() {});
   Promise.all([googleReq, osmReq]).then(renderResults);
+}
+
+var gpsSession = 0;
+var gpsDeadlineTimer = null, gpsStableTimer = null, geocodedAccuracy = 9999;
+
+function stopGpsWatch() {
+  if (gpsWatchId !== null && navigator.geolocation) {
+    try { navigator.geolocation.clearWatch(gpsWatchId); } catch (e) {}
+  }
+  gpsWatchId = null;
+  if (gpsDeadlineTimer) { clearTimeout(gpsDeadlineTimer); gpsDeadlineTimer = null; }
+  if (gpsStableTimer) { clearTimeout(gpsStableTimer); gpsStableTimer = null; }
+}
+
+function saveGpsPreference() {
+  var box = document.getElementById("cG");
+  try { localStorage.setItem("nt_include_gps", box && box.checked ? "1" : "0"); } catch (e) {}
+  drawWM();
+}
+
+function initAddress() {
+  var box = document.getElementById("cG");
+  try { if (box) box.checked = localStorage.getItem("nt_include_gps") === "1"; } catch (e) { if (box) box.checked = false; }
+  drawWM();
+}
+
+function toggleGPS() {
+  var box = document.getElementById("cG");
+  saveGpsPreference();
+  if (box && box.checked) { isManualMode = false; autoAddressGPS(false); }
+  else { gpsSession++; stopGpsWatch(); c.g = "GPS: Đã tắt"; drawWM(); }
+}
+
+function switchAutoGPS() {
+  isManualMode = false;
+  var box = document.getElementById("cG"); if (box) { box.checked = true; saveGpsPreference(); }
+  autoAddressGPS(false);
+}
+
+function switchManualAdd() {
+  isManualMode = true; gpsSession++; stopGpsWatch();
+  var input = document.getElementById("tN"); if (input) input.focus();
+  m("✍️ Nhập địa chỉ thủ công; GPS tự động đã tạm dừng.");
+}
+
+function onAddrTyping() {
+  isManualMode = true;
+  if (gpsWatchId !== null) { gpsSession++; stopGpsWatch(); }
+  drawWM();
 }
 
 function autoAddressGPS(silent) {
@@ -677,37 +726,51 @@ function autoAddressGPS(silent) {
     if (!silent) alert("Trình duyệt không hỗ trợ GPS!");
     return;
   }
-  if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
-  bestAccuracy = 9999;
-  var hasGeocoded = false;
-  if (!silent) m("🛰️ Đang khóa vệ tinh GPS chuẩn...");
+  stopGpsWatch();
+  var session = ++gpsSession;
+  bestAccuracy = 9999; geocodedAccuracy = 9999;
+  lastLat = 0; lastLon = 0; c.g = "GPS: Đang định vị...";
+  var box = document.getElementById("cG"); if (box && !box.checked) { box.checked = true; saveGpsPreference(); }
+  if (!silent) m("🛰️ Đang lấy vị trí chính xác; có thể mất vài giây...");
 
-  gpsWatchId = navigator.geolocation.watchPosition(function(p) {
-    if (isManualMode) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; return; }
-    var acc = Math.round(p.coords.accuracy || 999);
-    if (acc <= bestAccuracy + 3) {
-      bestAccuracy = acc;
-      lastLat = p.coords.latitude;
-      lastLon = p.coords.longitude;
-      c.g = "GPS: " + lastLat.toFixed(6) + ", " + lastLon.toFixed(6) + " (±" + acc + "m)";
+  gpsWatchId = navigator.geolocation.watchPosition(function(position) {
+    if (session !== gpsSession || isManualMode) return;
+    var coords = position.coords || {};
+    if (!Number.isFinite(Number(coords.latitude)) || !Number.isFinite(Number(coords.longitude))) return;
+    var accuracy = Math.max(1, Math.round(Number(coords.accuracy) || 999));
+    if (accuracy <= bestAccuracy) {
+      bestAccuracy = accuracy; lastLat = Number(coords.latitude); lastLon = Number(coords.longitude);
+      c.g = "GPS: " + lastLat.toFixed(6) + ", " + lastLon.toFixed(6) + " (±" + accuracy + "m)";
       drawWM();
-      if (!silent) m(acc <= 15 ? ("✓ GPS chuẩn (±" + acc + "m)") : ("🛰️ Đang lọc nhiễu (±" + acc + "m)..."));
-      if (acc <= 15 && !hasGeocoded) {
-        hasGeocoded = true;
-        reverseGeocodeVN(lastLat, lastLon, silent);
-        setTimeout(function() { if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; } if (!silent) m(""); }, 2000);
+      if (!silent) m(accuracy <= 15 ? ("✓ GPS chính xác (±" + accuracy + "m); đang tinh chỉnh...") : ("🛰️ Đang lọc nhiễu GPS (±" + accuracy + "m)..."));
+      if (accuracy <= 30 && accuracy < geocodedAccuracy - 3) {
+        geocodedAccuracy = accuracy; reverseGeocodeVN(lastLat, lastLon, silent);
+      }
+      if (accuracy <= 10 && !gpsStableTimer) {
+        gpsStableTimer = setTimeout(function() {
+          if (session !== gpsSession) return;
+          stopGpsWatch(); if (!silent) m("✓ Đã khóa vị trí GPS (±" + bestAccuracy + "m)");
+        }, 3000);
       }
     }
   }, function(err) {
-    if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
-    if (!silent) { m(""); alert("Safari chưa cấp quyền GPS (Mã lỗi: " + err.code + "). Hãy bật Vị trí trong Cài đặt iPhone!"); }
-  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    if (session !== gpsSession) return;
+    stopGpsWatch();
+    if (!silent) {
+      m("");
+      var reason = err && err.code === 1 ? "Quyền vị trí bị từ chối" : (err && err.code === 3 ? "Hết thời gian chờ GPS" : "Tín hiệu GPS chưa khả dụng");
+      alert(reason + ". Hãy cấp quyền vị trí chính xác cho trình duyệt rồi thử lại.");
+    }
+  }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 });
 
-  setTimeout(function() {
-    if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
-    if (lastLat && lastLon && !hasGeocoded) { hasGeocoded = true; reverseGeocodeVN(lastLat, lastLon, silent); }
-    else if (!silent) m("");
-  }, 6000);
+  gpsDeadlineTimer = setTimeout(function() {
+    if (session !== gpsSession) return;
+    stopGpsWatch();
+    if (lastLat !== 0 || lastLon !== 0) {
+      if (geocodedAccuracy === 9999) reverseGeocodeVN(lastLat, lastLon, silent);
+      if (!silent) m("✓ Đã dùng vị trí tốt nhất nhận được (±" + bestAccuracy + "m)");
+    } else if (!silent) { m(""); alert("Chưa nhận được tọa độ GPS. Hãy thử ở nơi thoáng và bật Vị trí chính xác."); }
+  }, 30000);
 }
 
 // =========================================================================
@@ -850,70 +913,70 @@ function fStp() {
   drawWM();
 }
 
-function stageImage(source, srcW, srcH, onDone, zoomFactor) {
+function stageImage(source, srcW, srcH, onDone, zoomFactor, originalDataUrl, sourceName) {
+  var original = originalDataUrl || "";
+  var processed = null;
   try {
-    var z = zoomFactor || 1;
-    var cropW = srcW / z, cropH = srcH / z;
-    if (c.r) {
-      var isLand = srcW > srcH;
-      var targetRatio = isLand ? (16 / 9) : (9 / 16);
-      if (cropW / cropH > targetRatio) cropW = cropH * targetRatio;
-      else cropH = cropW / targetRatio;
-    }
-    var cropX = (srcW - cropW) / 2, cropY = (srcH - cropH) / 2;
-
-    var maxDim = 2048;
-    var outW = Math.round(cropW), outH = Math.round(cropH);
-    if (outW > maxDim || outH > maxDim) {
-      var scale = Math.min(maxDim / outW, maxDim / outH);
-      outW = Math.round(outW * scale);
-      outH = Math.round(outH * scale);
+    var z = Math.max(1, Number(zoomFactor) || 1);
+    if (!original) {
+      var capture = document.createElement("canvas");
+      capture.width = srcW; capture.height = srcH;
+      var captureCtx = capture.getContext("2d", { alpha: false });
+      var cw = srcW / z, ch = srcH / z;
+      captureCtx.drawImage(source, (srcW - cw) / 2, (srcH - ch) / 2, cw, ch, 0, 0, srcW, srcH);
+      original = capture.toDataURL("image/jpeg", 0.94);
+      capture.width = 0; capture.height = 0;
     }
 
-    var canvas = document.createElement("canvas");
-    canvas.width = outW; canvas.height = outH;
-    var ctx = canvas.getContext("2d");
-    ctx.drawImage(source, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
-
-    if (c.s) {
-      var lines = getWatermarkLines();
-      if (lines.length > 0) {
-        var rS = document.getElementById("rS"), sC = document.getElementById("sC"), rO = document.getElementById("rO");
-        var baseSz = rS ? parseInt(rS.value, 10) : 14;
-        var fontSize = Math.max(22, Math.round(outW * (baseSz / 550)));
-        var color = sC ? sC.value : "#ffffff";
-        var alpha = rO ? (parseInt(rO.value, 10) / 100) : 1;
-
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.font = "bold " + fontSize + "px -apple-system, sans-serif";
-        ctx.fillStyle = color;
-        ctx.shadowColor = "rgba(0,0,0,0.9)";
-        ctx.shadowBlur = Math.round(fontSize * 0.25);
-        ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 2;
-
-        var pad = Math.round(fontSize * 0.9);
-        var lineH = Math.round(fontSize * 1.35);
-        var isRight = (c.p === "pos-tr" || c.p === "pos-br");
-        var isBottom = (c.p === "pos-bl" || c.p === "pos-br");
-        ctx.textAlign = isRight ? "right" : "left";
-
-        var x = isRight ? (outW - pad) : pad;
-        var startY = isBottom ? (outH - pad - (lines.length - 1) * lineH) : (pad + fontSize);
-
-        lines.forEach(function(ln, idx) {
-          ctx.fillText(ln, x, startY + idx * lineH);
-        });
-        ctx.restore();
+    if (c.s || c.r) {
+      var cropW = srcW / z, cropH = srcH / z;
+      if (c.r) {
+        var ratio = srcW >= srcH ? 16 / 9 : 9 / 16;
+        if (cropW / cropH > ratio) cropW = cropH * ratio;
+        else cropH = cropW / ratio;
       }
+      var cropX = (srcW - cropW) / 2, cropY = (srcH - cropH) / 2;
+      var maxDim = 2048, outW = Math.round(cropW), outH = Math.round(cropH);
+      if (outW > maxDim || outH > maxDim) {
+        var scale = Math.min(maxDim / outW, maxDim / outH);
+        outW = Math.max(1, Math.round(outW * scale)); outH = Math.max(1, Math.round(outH * scale));
+      }
+      var canvas = document.createElement("canvas"); canvas.width = outW; canvas.height = outH;
+      var ctx = canvas.getContext("2d", { alpha: false });
+      ctx.drawImage(source, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
+      if (c.s) {
+        var lines = getWatermarkLines();
+        if (lines.length) {
+          var rS = document.getElementById("rS"), sC = document.getElementById("sC"), rO = document.getElementById("rO");
+          var baseSize = rS ? parseInt(rS.value, 10) : 14;
+          var fontSize = Math.max(18, Math.round(outW * (baseSize / 550)));
+          ctx.save(); ctx.globalAlpha = rO ? (parseInt(rO.value, 10) / 100) : 1;
+          ctx.font = "bold " + fontSize + "px -apple-system, sans-serif";
+          ctx.fillStyle = sC ? sC.value : "#fff"; ctx.shadowColor = "rgba(0,0,0,.9)";
+          ctx.shadowBlur = Math.round(fontSize * .25); ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 2;
+          var pad = Math.round(fontSize * .9), lineH = Math.round(fontSize * 1.35);
+          var right = c.p === "pos-tr" || c.p === "pos-br", bottom = c.p === "pos-bl" || c.p === "pos-br";
+          ctx.textAlign = right ? "right" : "left";
+          var x = right ? outW - pad : pad;
+          var y = bottom ? outH - pad - (lines.length - 1) * lineH : pad + fontSize;
+          lines.forEach(function(line, i) { ctx.fillText(line, x, y + i * lineH); });
+          ctx.restore();
+        }
+      }
+      processed = canvas.toDataURL("image/jpeg", 0.92);
+      canvas.width = 0; canvas.height = 0;
     }
-
-    var dataUrl = canvas.toDataURL("image/jpeg", 0.94);
-    stagedPhotos.push(dataUrl);
-    canvas.width = 0; canvas.height = 0;
+    stagedPhotos.push(original);
+    stagedProcessedPhotos.push(processed);
+    stagedSourceNames.push(sourceName || "camera");
     if (typeof onDone === "function") onDone();
+    renderReviewTray();
   } catch (err) {
-    console.error("stageImage error:", err);
+    console.error("stageImage error; preserving original when possible:", err);
+    if (original) {
+      stagedPhotos.push(original); stagedProcessedPhotos.push(null); stagedSourceNames.push(sourceName || "camera");
+      renderReviewTray();
+    }
     if (typeof onDone === "function") onDone();
   }
 }
@@ -948,6 +1011,24 @@ function saveJobToOfflineDB(job) {
   });
 }
 
+function saveJobsToOfflineDB(jobs) {
+  return dbPromise.then(function(db) {
+    if (!db) throw new Error("IndexedDB không khả dụng. Không thể lưu hàng đợi an toàn.");
+    if (!jobs || !jobs.length) return true;
+    return new Promise(function(resolve, reject) {
+      var tx;
+      try {
+        tx = db.transaction("queue", "readwrite");
+        var store = tx.objectStore("queue");
+        jobs.forEach(function(job) { store.add(job); });
+      } catch (e) { reject(e); return; }
+      tx.oncomplete = function() { resolve(true); };
+      tx.onerror = function() { reject(tx.error || new Error("Không ghi được hàng đợi IndexedDB")); };
+      tx.onabort = function() { reject(tx.error || new Error("Ghi hàng đợi bị hủy")); };
+    });
+  });
+}
+
 function getAllOfflineJobs() {
   return dbPromise.then(function(db) {
     if (!db) return [];
@@ -971,24 +1052,32 @@ function deleteOfflineJob(id) {
   });
 }
 
-function getNextImgName() {
+function getPhotoExtension(dataUrl, sourceName) {
+  var mime = ((dataUrl || "").match(/^data:([^;,]+)/i) || [])[1] || "";
+  var map = { "image/jpeg": "JPG", "image/png": "PNG", "image/webp": "WEBP", "image/heic": "HEIC", "image/heif": "HEIF", "image/gif": "GIF", "image/tiff": "TIF", "image/avif": "AVIF", "image/bmp": "BMP" };
+  if (map[mime.toLowerCase()]) return map[mime.toLowerCase()];
+  var extension = (String(sourceName || "").match(/\.([a-z0-9]{2,5})$/i) || [])[1];
+  return extension ? extension.toUpperCase() : "JPG";
+}
+
+function getNextImgName(extension) {
   var seq = 7000;
   try {
     var saved = parseInt(localStorage.getItem("nt_img_seq") || "7000", 10);
     seq = (isNaN(saved) ? 7000 : saved) + 1;
     localStorage.setItem("nt_img_seq", String(seq));
   } catch (e) { seq = Math.floor(1000 + Math.random() * 8999); }
-  return "IMG_" + seq + ".JPG";
+  return "IMG_" + seq + "." + String(extension || "JPG").toUpperCase();
 }
 
 function clearStuckQueue() {
+  if (isUploading) { m("⏳ Không thể xóa hàng đợi khi đang đồng bộ. Vui lòng đợi lượt tải kết thúc."); return; }
   if (!confirm("Xóa sạch các ảnh đang kẹt trong bộ nhớ tạm của máy?")) return;
   dbPromise.then(function(db) {
     if (!db) return;
     var tx = db.transaction("queue", "readwrite");
     tx.objectStore("queue").clear();
     tx.oncomplete = function() {
-      isUploading = false;
       m("✓ Đã xóa sạch hàng đợi cũ!");
       setTimeout(function() { m(""); }, 2000);
     };
@@ -1006,97 +1095,70 @@ function fetchWithTimeout(url, options, ms) {
 // 6. UPLOAD SONG SONG 2 LUỒNG (WORKER POOL = 2) + CHỐNG TRÙNG LẶP
 // =========================================================================
 async function syncOfflineQueue() {
-  if (isUploading) {
-    m("⏳ Hệ thống đang bận tải ảnh, vui lòng đợi...");
-    return;
-  }
-  var jobs = await getAllOfflineJobs();
-  if (!jobs || !jobs.length) {
-    m("✓ Không có ảnh nào đang chờ tải.");
-    setTimeout(function() { m(""); }, 1500);
-    return;
-  }
-  if (!navigator.onLine) {
-    m("📴 Mất mạng: còn " + jobs.length + " ảnh trong hàng đợi");
-    return;
-  }
-
+  if (isUploading) { syncAgainRequested = true; m("⏳ Đang đồng bộ; ảnh mới sẽ được đưa vào lượt tiếp theo..."); return; }
   isUploading = true;
-  var totalJobs = jobs.length;
-  var completedCount = 0;
-
   try {
-    for (var i = 0; i < jobs.length; i++) {
-      if (!navigator.onLine) {
-        m("📴 Mất mạng: còn " + (totalJobs - completedCount) + " ảnh");
-        break;
-      }
+    var jobs = await getAllOfflineJobs();
+    if (!jobs || !jobs.length) {
+      m("✓ Không có ảnh nào đang chờ tải."); setTimeout(function() { m(""); }, 1500); return;
+    }
+    if (!navigator.onLine) { m("📴 Mất mạng: còn " + jobs.length + " ảnh trong hàng đợi"); return; }
 
-      var job = jobs[i];
-      if (!job || !job.payload) {
-        if (job && job.id) await deleteOfflineJob(job.id);
-        continue;
-      }
-
-      m("⏳ Đang tải ảnh " + (completedCount + 1) + "/" + totalJobs + " (" + job.payload.fileName + ")...");
-
-      var success = false;
-      var retries = 0;
-
-      while (!success && retries <= 2) {
-        try {
-          var res = await fetchWithTimeout(API, {
-            method: "POST",
-            redirect: "follow",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify(job.payload)
-          }, 45000);
-
-          if (!res || !res.ok) {
-            throw new Error("HTTP " + (res ? res.status : "Không phản hồi"));
-          }
-
-          var rawText = await res.text();
-          var json;
+    var totalJobs = jobs.length, completedCount = 0, cursor = 0, stopWorkers = false, lastError = "";
+    async function worker() {
+      while (!stopWorkers) {
+        if (!navigator.onLine) { stopWorkers = true; lastError = "Mất kết nối mạng"; return; }
+        var jobIndex = cursor++;
+        if (jobIndex >= jobs.length) return;
+        var job = jobs[jobIndex];
+        if (!job || !job.payload) {
+          if (job && job.id) await deleteOfflineJob(job.id);
+          completedCount++; continue;
+        }
+        var success = false, retries = 0;
+        while (!success && retries <= 2) {
           try {
-            json = JSON.parse(rawText);
-          } catch (parseErr) {
-            throw new Error("Server trả về sai định dạng (Kiểm tra quyền Deploy Apps Script)");
+            m("⏳ Đang tải ảnh " + Math.min(completedCount + 1, totalJobs) + "/" + totalJobs + " (tối đa 2 luồng)...");
+            var res = await fetchWithTimeout(API, {
+              method: "POST", redirect: "follow",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(job.payload)
+            }, 120000);
+            if (!res || !res.ok) throw new Error("HTTP " + (res ? res.status : "Không phản hồi"));
+            var rawText = await res.text(), json;
+            try { json = JSON.parse(rawText); }
+            catch (_) { throw new Error("Server trả về sai định dạng (kiểm tra quyền Deploy Apps Script)"); }
+            if (!json || (json.success !== true && json.ok !== true)) throw new Error((json && json.error) || "Drive từ chối lưu file");
+            await deleteOfflineJob(job.id);
+            if (job.folderUrl) c.img = job.folderUrl;
+            completedCount++; success = true;
+            m("✓ Đã xong " + completedCount + "/" + totalJobs + " ảnh");
+          } catch (err) {
+            retries++;
+            if (retries > 2) { lastError = "Lỗi tải " + job.payload.fileName + ": " + (err.message || err); stopWorkers = true; return; }
+            m("🔄 Mạng yếu, đang thử lại lần " + retries + " (" + job.payload.fileName + ")...");
+            await new Promise(function(resolve) { setTimeout(resolve, 1500); });
           }
-
-          if (!json || (json.success !== true && json.ok !== true)) {
-            throw new Error((json && json.error) || "Drive từ chối lưu file");
-          }
-
-          await deleteOfflineJob(job.id);
-          if (job.folderUrl) c.img = job.folderUrl;
-          completedCount++;
-          success = true;
-          m("✓ Đã xong " + completedCount + "/" + totalJobs + " ảnh");
-        } catch (err) {
-          retries++;
-          if (retries > 2) {
-            m("⚠️ Lỗi tải " + job.payload.fileName + ": " + (err.message || err));
-            return;
-          }
-          m("🔄 Mạng yếu, đang thử lại lần " + retries + " (" + job.payload.fileName + ")...");
-          await new Promise(function(r) { setTimeout(r, 1500); });
         }
       }
     }
 
+    await Promise.all([worker(), worker()]);
     var left = await getAllOfflineJobs();
     if (!left || left.length === 0) {
       m("✓ Đã tải xong 100% (" + totalJobs + " ảnh) lên Drive!");
       setTimeout(function() { m(""); }, 2500);
+    } else if (!navigator.onLine) {
+      m("📴 Mất mạng: còn " + left.length + " ảnh trong hàng đợi");
+    } else if (lastError) {
+      m("⚠️ Tạm dừng: " + lastError + ". Còn " + left.length + " ảnh trong hàng đợi.");
     }
-  } catch (fatalErr) {
-    m("❌ Lỗi tiến trình tải: " + (fatalErr.message || fatalErr));
-  } finally {
+  } catch (fatalErr) { m("❌ Lỗi tiến trình tải: " + (fatalErr.message || fatalErr)); }
+  finally {
     isUploading = false;
+    if (syncAgainRequested) { syncAgainRequested = false; setTimeout(syncOfflineQueue, 0); }
   }
 }
-
 
 window.addEventListener("online", syncOfflineQueue);
 
@@ -1201,8 +1263,11 @@ function renderReviewTray() {
   strip.innerHTML = "";
   stagedPhotos.forEach(function(du, idx) {
     var div = document.createElement("div"); div.className = "rev-item";
-    div.innerHTML = '<img src="' + du + '" onclick="previewStaged(' + idx + ')"><button type="button" class="rev-del" onclick="removeStaged(' + idx + ')">✕</button>';
-    strip.appendChild(div);
+    var img = document.createElement("img"); img.src = stagedProcessedPhotos[idx] || du; img.alt = "Ảnh xem trước";
+    img.onclick = function() { previewStaged(idx); };
+    var remove = document.createElement("button"); remove.type = "button"; remove.className = "rev-del"; remove.textContent = "✕";
+    remove.onclick = function() { removeStaged(idx); };
+    div.appendChild(img); div.appendChild(remove); strip.appendChild(div);
   });
   previewStaged(stagedPhotos.length - 1);
 }
@@ -1216,7 +1281,7 @@ function previewStaged(idx) {
   var du = stagedPhotos[idx];
   if (!du) return;
   var pi = document.getElementById("pImg");
-  pi.src = du;
+  pi.src = stagedProcessedPhotos[idx] || du;
   pi.style.display = "block";
   if (document.getElementById("wmBox")) document.getElementById("wmBox").style.display = "none";
   var lblIdx = document.getElementById("lblPhotoIndex");
@@ -1264,90 +1329,44 @@ function toggleFullPreview() {
   }
 }
 
-function removeStaged(idx) { stagedPhotos.splice(idx, 1); renderReviewTray(); }
+function removeStaged(idx) { stagedPhotos.splice(idx, 1); stagedProcessedPhotos.splice(idx, 1); stagedSourceNames.splice(idx, 1); renderReviewTray(); }
 
 var isQueueingPhotos = false;
 async function confirmUploadAll() {
   if (!c.id) { toggleDrawer(true); alert(t("alertSelectFirst")); return; }
-  if (isQueueingPhotos) return;
-  if (!stagedPhotos || stagedPhotos.length === 0) {
-    alert("Khay ảnh đang trống (0 ảnh)!");
+  if (isQueueingPhotos || !stagedPhotos || stagedPhotos.length === 0) {
+    if (!stagedPhotos || stagedPhotos.length === 0) alert("Khay ảnh đang trống (0 ảnh)!");
     return;
   }
-
   isQueueingPhotos = true;
   var count = stagedPhotos.length;
   var shouldSaveLocal = document.getElementById("cSaveLocal") ? document.getElementById("cSaveLocal").checked : false;
   var savedCount = 0;
-
   try {
     while (stagedPhotos.length > 0) {
-      var du = stagedPhotos[0];
-      var fName = getNextImgName();
-      m("⏳ Đang gửi thẳng ảnh " + (savedCount + 1) + "/" + count + " lên Drive...");
-
-      var ctrl = new AbortController();
-      var timer = setTimeout(function() { ctrl.abort(); }, 45000);
-
-      var res = await fetch(API, {
-        method: "POST",
-        redirect: "follow",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "uploadPhoto",
-          base64Data: du,
-          fileName: fName,
-          folderId: c.id
-        }),
-        signal: ctrl.signal
-      });
-      clearTimeout(timer);
-
-      if (!res || !res.ok) {
-        throw new Error("Máy chủ báo lỗi HTTP " + (res ? res.status : "Không có phản hồi"));
+      var original = stagedPhotos[0], processed = stagedProcessedPhotos[0], sourceName = stagedSourceNames[0];
+      var fileName = getNextImgName(getPhotoExtension(original, sourceName));
+      var jobs = [{ folderUrl: c.url, payload: { action: "uploadPhoto", base64Data: original, fileName: fileName, folderId: c.id } }];
+      if (processed && processed !== original) {
+        jobs.push({ folderUrl: c.url, payload: { action: "uploadPhoto", base64Data: processed, fileName: fileName.replace(/\.[^.]+$/, "_EDITED.JPG"), folderId: c.id } });
       }
-
-      var raw = await res.text();
-      var json;
-      try {
-        json = JSON.parse(raw);
-      } catch (e) {
-        throw new Error("Apps Script trả về sai định dạng (Kiểm tra lại quyền Deploy 'Anyone')");
-      }
-
-      if (!json || (json.success !== true && json.ok !== true)) {
-        throw new Error((json && json.error) || "Google Drive từ chối lưu ảnh");
-      }
-
-      stagedPhotos.shift();
-      savedCount++;
-      totalSaved++;
-      if (json.folderUrl) c.img = json.folderUrl;
-
-      if (shouldSaveLocal) {
-        try { downloadToIphone(du, fName); } catch (e) {}
-      }
-
+      await saveJobsToOfflineDB(jobs);
+      stagedPhotos.shift(); stagedProcessedPhotos.shift(); stagedSourceNames.shift();
+      savedCount++; totalSaved++;
+      if (shouldSaveLocal) { try { downloadToIphone(original, fileName); } catch (e) {} }
       var thbEl = document.getElementById("thb");
-      if (thbEl) {
-        thbEl.innerHTML = '<img src="' + du + '" alt="Ảnh gần nhất"><span class="badge" style="display:block">' + totalSaved + '</span>';
-      }
+      if (thbEl) thbEl.innerHTML = '<img src="' + (processed || original) + '" alt="Ảnh gần nhất"><span class="badge" style="display:block">' + totalSaved + '</span>';
       renderReviewTray();
-      m("✓ Đã tải xong " + savedCount + "/" + count + " ảnh!");
+      m("Đã lưu an toàn " + savedCount + "/" + count + " ảnh vào hàng đợi");
     }
-
     if (isReviewHidden) toggleFullPreview();
     renderReviewTray();
-    m("🎉 Hoàn tất! Đã lưu " + savedCount + " ảnh lên Drive.");
-    setTimeout(function() { m(""); }, 3000);
-
+    await syncOfflineQueue();
   } catch (err) {
-    console.error("Upload failed:", err);
-    m("❌ Dừng tải: " + (err.message || err));
-    alert("❌ Lỗi khi tải ảnh lên Drive:\n" + (err.message || err));
-  } finally {
-    isQueueingPhotos = false;
-  }
+    console.error("Queueing photos failed", err);
+    m("❌ Không lưu được ảnh vào hàng đợi: " + (err.message || err) + ". Ảnh còn lại vẫn giữ trên màn hình.");
+    alert("Không lưu được ảnh vào hàng đợi: " + (err.message || err));
+  } finally { isQueueingPhotos = false; }
 }
 
 
@@ -1357,37 +1376,41 @@ function pickGal() { if (!c.id) { toggleDrawer(true); return alert(t("alertSelec
 function onFiles(inp) {
   var files = Array.prototype.slice.call(inp.files || []);
   if (!files.length) return;
-  m(c.s ? ("Đang đóng dấu " + files.length + " ảnh...") : ("Đang nạp " + files.length + " ảnh gốc..."));
+  m(c.s || c.r ? "Đang nạp ảnh gốc và tạo bản xử lý riêng..." : ("Đang nạp " + files.length + " ảnh gốc..."));
   var idx = 0;
   function nextFile() {
     if (idx >= files.length) { m(""); renderReviewTray(); inp.value = ""; return; }
-    var file = files[idx];
-    if (!c.s && !c.r && file.type === "image/jpeg") {
-      var rdDirect = new FileReader();
-      rdDirect.onload = function(e) { stagedPhotos.push(e.target.result); idx++; nextFile(); };
-      rdDirect.onerror = function() { idx++; nextFile(); };
-      rdDirect.readAsDataURL(file);
-      return;
-    }
-    if (window.createImageBitmap) {
-      createImageBitmap(file).then(function(bmp) {
-        stageImage(bmp, bmp.width, bmp.height, function() { bmp.close(); idx++; nextFile(); }, 1);
-      }).catch(function() { fallbackReader(file); });
-    } else fallbackReader(file);
-
-    function fallbackReader(f) {
-      var rd = new FileReader();
-      rd.onload = function(e) {
-        var im = new Image();
-        im.onload = function() {
-          stageImage(im, im.width, im.height, function() { idx++; nextFile(); }, 1);
+    var file = files[idx++];
+    if (!file || (file.type && !/^image\//i.test(file.type))) { console.warn("Bỏ qua tệp không phải ảnh", file && file.name); nextFile(); return; }
+    var reader = new FileReader();
+    reader.onload = function(event) {
+      var original = event.target.result;
+      if (!c.s && !c.r) {
+        stagedPhotos.push(original); stagedProcessedPhotos.push(null); stagedSourceNames.push(file.name || "image");
+        renderReviewTray(); nextFile(); return;
+      }
+      function useImage(image, cleanup) {
+        stageImage(image, image.naturalWidth || image.width, image.naturalHeight || image.height, function() {
+          if (cleanup) cleanup(); nextFile();
+        }, 1, original, file.name || "image");
+      }
+      if (window.createImageBitmap) {
+        createImageBitmap(file).then(function(bitmap) { useImage(bitmap, function() { bitmap.close(); }); })
+          .catch(function() { fallbackImage(original); });
+      } else fallbackImage(original);
+      function fallbackImage(dataUrl) {
+        var image = new Image();
+        image.onload = function() { useImage(image); };
+        image.onerror = function() {
+          console.warn("Không thể tạo bản xử lý; nạp ảnh gốc", file.name);
+          stagedPhotos.push(original); stagedProcessedPhotos.push(null); stagedSourceNames.push(file.name || "image");
+          renderReviewTray(); nextFile();
         };
-        im.onerror = function() { idx++; nextFile(); };
-        im.src = e.target.result;
-      };
-      rd.onerror = function() { idx++; nextFile(); };
-      rd.readAsDataURL(f);
-    }
+        image.src = dataUrl;
+      }
+    };
+    reader.onerror = function() { console.error("Không đọc được ảnh", file.name, reader.error); nextFile(); };
+    reader.readAsDataURL(file);
   }
   nextFile();
 }
@@ -1397,8 +1420,7 @@ function onFiles(inp) {
 // =========================================================================
 checkAuth();
 applyLang();
-if (document.getElementById("cG")) document.getElementById("cG").checked = true;
-autoAddressGPS(true);
+initAddress();
 setInterval(drawWM, 1000);
 syncOfflineQueue();
 
