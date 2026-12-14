@@ -308,8 +308,7 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
       <option value="">-- Chọn  địa chỉ lân cận --</option>
     </select>
     <textarea id="tN" rows="3" oninput="onAddrTyping()" placeholder="Bấm '1. Vị trí GPS' hoặc nhập thủ công..."></textarea>
-    <div id="addrModeHint" style="font-size:11px;color:#34c759"></div>
-  </div>
+    </div>
   <div class="pane" id="p4">
     <label style="font-size:13px"><span id="lblOpacity">Độ mờ</span>: <span id="vO">100</span>%</label>
     <input type="range" id="rO" min="30" max="100" value="100" oninput="drawWM()">
@@ -1384,16 +1383,15 @@ function initAddress() {
 }
 
 function updateAddrModeUI() {
-  var bAuto = document.getElementById("btnAutoGPS"), bMan = document.getElementById("btnManualAdd"), txt = document.getElementById("tN"), hint = document.getElementById("addrModeHint"), sel = document.getElementById("nearbyList");
-  if (!bAuto || !bMan || !txt || !hint) return;
+  var bAuto = document.getElementById("btnAutoGPS"), bMan = document.getElementById("btnManualAdd"), txt = document.getElementById("tN"), sel = document.getElementById("nearbyList");
+  if (!bAuto || !bMan || !txt) return;
   if (isManualMode) {
     bAuto.style.background = "#3a3a3c"; bMan.style.background = "#34c759"; bMan.style.color = "#000"; txt.style.border = "2px solid #34c759"; if (sel) sel.style.display = "none";
-    hint.style.color = "#34c759"; hint.innerText = "✍️ Chế độ Add thủ công: Giữ nguyên nội dung bạn nhập";
   } else {
     bAuto.style.background = "#007aff"; bMan.style.background = "#3a3a3c"; bMan.style.color = "#fff"; txt.style.border = "1px solid #555";
-    hint.style.color = "#32ade6"; hint.innerText = "📍 Chế độ tự động: Đang dùng GPS hiện tại & gợi ý điểm lân cận";
   }
 }
+
 
 function switchAutoGPS() { isManualMode = false; try { localStorage.setItem("nt_manual_mode", "0"); } catch (e) {} updateAddrModeUI(); autoAddressGPS(false); }
 function switchManualAdd() { isManualMode = true; var txt = document.getElementById("tN"); try { localStorage.setItem("nt_manual_mode", "1"); localStorage.setItem("nt_manual_addr", txt.value); } catch (e) {} updateAddrModeUI(); txt.focus(); drawWM(); }
