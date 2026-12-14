@@ -824,11 +824,13 @@ function getNextImgName() {
   }
   return "IMG_" + seq + ".JPG";
 }
+function getRealTimeStr() {
+  var d = new Date(), p = function(n) { return n < 10 ? "0" + n : n; };
+  return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds()) + " " + p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear();
+}
 
-function addUploadLog(fileName, folderName, reason, statusText, inputCount) {
+function addUploadLog(fileName, folderName, reason, statusText, inputCount, startTime, endTime) {
   try {
-    var d = new Date(), p = function(n) { return n < 10 ? "0" + n : n; };
-    var timeStr = p(d.getHours()) + ":" + p(d.getMinutes()) + " " + p(d.getDate()) + "/" + (d.getMonth() + 1);
     var curUser = "";
     try { curUser = localStorage.getItem("nt_logged_user") || ""; } catch (e) {}
 
@@ -838,13 +840,12 @@ function addUploadLog(fileName, folderName, reason, statusText, inputCount) {
 
     var entry = {
       action: "writeLog",
-      time: timeStr,
       folder: folderName || c.nm || "Chưa rõ thư mục",
       inputCount: inputCount || "",
       status: fullStatus,
       user: curUser || "Link chụp trực tiếp",
-      file: fileName || "",
-      reason: reason || ""
+      startTime: startTime || "",
+      endTime: endTime || getRealTimeStr()
     };
 
     if (navigator.onLine) {
@@ -857,6 +858,7 @@ function addUploadLog(fileName, folderName, reason, statusText, inputCount) {
     }
   } catch (e) {}
 }
+
 
 function fetchWithTimeout(url, options, ms) {
   var ctrl = new AbortController();
@@ -907,11 +909,11 @@ async function syncOfflineQueue() {
     var doneCount = 0;
     var cursor = 0;
     var batchFolderName = queue.at(0).folderName || c.nm;
+    var batchStart = queue.at(0).startTime || getRealTimeStr(); // <--- THÊM VÀO ĐÂY
 
     var hasOrig = queue.some(function(j) { return j.qualityMode === "original"; });
     var CONCURRENCY = hasOrig ? 3 : 6;
-
-    m("Đang tải: 0/" + total );
+     m("Đang tải: 0/" + total );
 
     async function worker() {
       while (cursor < queue.length) {
@@ -945,17 +947,18 @@ async function syncOfflineQueue() {
     }
     await Promise.all(workers);
 
-    var remaining = await getAllOfflineJobs();
+     var remaining = await getAllOfflineJobs();
     if (remaining.length === 0) {
-      addUploadLog(total + " ảnh", batchFolderName, "", "Hoàn thành", total);
-      m("✓ Đã lưu xong 100%!");
+      addUploadLog(total + " ảnh", batchFolderName, "", "Hoàn thành", total, batchStart, getRealTimeStr());
+      m("✓ Đã lưu xong " + total + "/" + total + "!");
       setTimeout(function() { m(""); }, 1500);
     } else if (!navigator.onLine) {
-      addUploadLog("Còn lại " + remaining.length + " ảnh", batchFolderName, "Tạm dừng do mất mạng", "Chưa hoàn thành", total);
+      addUploadLog("Còn lại " + remaining.length + " ảnh", batchFolderName, "Tạm dừng do mất mạng", "Chưa hoàn thành", total, batchStart, getRealTimeStr());
       m("📴 Mất mạng: còn " + remaining.length + " ảnh");
     } else {
       m("⚠ Chưa hoàn thành " + remaining.length + " ảnh");
     }
+
   } finally {
     isUploading = false;
   }
@@ -1174,6 +1177,7 @@ function confirmUploadAll() {
   if (isReviewHidden) toggleFullPreview();
   renderReviewTray();
 
+  var batchStartTime = getRealTimeStr();
   var chain = Promise.resolve();
   list.forEach(function(du) {
     totalSaved++;
@@ -1196,6 +1200,7 @@ function confirmUploadAll() {
         folderUrl: c.url,
         folderName: c.nm,
         qualityMode: qMode,
+        startTime: batchStartTime,
         payload: { action: "uploadPhoto", base64Data: du, fileName: fName, folderId: c.id }
       });
     });
