@@ -261,15 +261,13 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <span style="font-size:13px;color:#34c759;font-weight:700">👤 <span id="lblCurrentUser">Tài khoản</span></span>
     <button type="button" id="btnLogout" class="mini-btn" style="background:#ff3b30;color:#fff" onclick="doLogout()">Đăng xuất</button>
   </div>
-    <div class="tabs">
+  <div class="tabs">
     <button type="button" id="tabPos" class="tab" onclick="tab(0,this)">Vị trí</button>
     <button type="button" id="tabContent" class="tab" onclick="tab(1,this)">Nội dung</button>
     <button type="button" id="tabSize" class="tab" onclick="tab(2,this)">Cỡ chữ</button>
     <button type="button" id="tabAddr" class="tab active" onclick="tab(3,this)">Địa chỉ</button>
     <button type="button" id="tabOpacity" class="tab" onclick="tab(4,this)">Độ mờ</button>
     <button type="button" id="tabPerm" class="tab" onclick="window.open('https://google.com')">CMS</button>
-  </div>
-
   </div>
   <div class="pane" id="p0">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -279,7 +277,7 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
       <button type="button" id="btnBotRight" onclick="sPos('pos-br')">Dưới Phải</button>
     </div>
   </div>
-    <div class="pane" id="p1">
+  <div class="pane" id="p1">
     <div class="row">
       <span id="lblImgQuality">Chất lượng upload</span>
       <select id="sQuality" onchange="saveQualityPref()" style="max-width:58%;padding:7px 8px;font-size:13px">
@@ -309,13 +307,14 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
       <option value="">-- Chọn tên tòa nhà hoặc địa chỉ lân cận --</option>
     </select>
     <textarea id="tN" rows="3" oninput="onAddrTyping()" placeholder="Bấm '1. Vị trí GPS' hoặc nhập thủ công..."></textarea>
-      <div id="addrModeHint" style="font-size:11px;color:#34c759"></div>
+    <div id="addrModeHint" style="font-size:11px;color:#34c759"></div>
   </div>
-   <div class="pane" id="p4">
+  <div class="pane" id="p4">
     <label style="font-size:13px"><span id="lblOpacity">Độ mờ</span>: <span id="vO">100</span>%</label>
     <input type="range" id="rO" min="30" max="100" value="100" oninput="drawWM()">
   </div>
 </div>
+
 
 <script>
 const dict = {
