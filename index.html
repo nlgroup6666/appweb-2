@@ -766,10 +766,7 @@ async function verifyBatchOnDrive(folderId, fileNames, retries) {
       return;
     }
 
-    m(String(queue.length));
-    var isOrig = (document.getElementById("sQuality")?.value === "original");
-    var CONCURRENCY = isOrig ? 2 : 3;
-    var c// 1. Hàm đẩy độc lập 1 ảnh lên Drive (có Timeout + Tự thử lại 3 lần)
+// 1. Hàm đẩy độc lập 1 ảnh lên Drive (có Timeout + Tự thử lại 3 lần)
 async function uploadSingleJobWithRetry(job, maxRetries) {
   var isOrig = job.qualityMode === "original";
   var timeoutMs = isOrig ? 45000 : 25000;
@@ -796,7 +793,6 @@ async function uploadSingleJobWithRetry(job, maxRetries) {
 }
 
 // 2. Bộ điều phối Đa luồng song song (5 luồng cho 1920px, 3 luồng cho Ảnh gốc)
-// Mỗi luồng bốc lần lượt từng ảnh độc lập, xong tấm nào xóa ngay tấm đó
 async function syncOfflineQueue() {
   if (isUploading) return;
   var queue = await getAllOfflineJobs();
@@ -813,13 +809,11 @@ async function syncOfflineQueue() {
     var doneCount = 0;
     var cursor = 0;
 
-    // Tự động điều chỉnh số luồng chạy song song theo độ phân giải ảnh
     var hasOrig = queue.some(function(j) { return j.qualityMode === "original"; });
     var CONCURRENCY = hasOrig ? 3 : 5;
 
     m("⚡ Đang tải: 0/" + total + " (" + Math.min(CONCURRENCY, total) + " luồng)");
 
-    // Mỗi Worker chạy vòng lặp độc lập: bốc 1 ảnh -> tải lên -> xóa DB -> bốc ảnh kế tiếp
     async function worker() {
       while (cursor < queue.length) {
         if (!navigator.onLine) break;
@@ -838,20 +832,16 @@ async function syncOfflineQueue() {
           } else {
             m("✓ Đã lưu xong " + total + "/" + total + "!");
           }
-        } catch (err) {
-          // Lỗi sau 3 lần thử -> giữ nguyên trong IndexedDB để đồng bộ lại sau
-        }
+        } catch (err) {}
       }
     }
 
-    // Kích hoạt đồng thời N luồng chạy song song
     var workers = [];
     for (var w = 0; w < Math.min(CONCURRENCY, total); w++) {
       workers.push(worker());
     }
     await Promise.all(workers);
 
-    // Kiểm tra lại hàng đợi sau khi các luồng hoàn tất
     var remaining = await getAllOfflineJobs();
     if (remaining.length === 0) {
       m("✓ Đã lưu xong 100%!");
@@ -861,62 +851,6 @@ async function syncOfflineQueue() {
     } else {
       m("⚠ Còn " + remaining.length + " ảnh chưa lên (Chạm để xóa kẹt)");
     }
-  } finally {
-    isUploading = false;
-  }
-}
-ursor = 0;
-
-    async function worker() {
-      while (cursor < queue.length && isUploading) {
-        if (!navigator.onLine) break;
-        var job = queue[cursor++];
-        var success = false;
-
-        for (var attempt = 1; attempt <= 3; attempt++) {
-          try {
-            var res = await fetchWithTimeout(API, {
-              method: "POST",
-              headers: { "Content-Type": "text/plain;charset=utf-8" },
-              body: JSON.stringify(job.payload)
-            }, isOrig ? 45000 : 25000);
-
-            var json = await res.json();
-            if (json && json.success) {
-              success = true;
-              break;
-            }
-          } catch (e) {
-            if (attempt < 3) await new Promise(function(r) { setTimeout(r, 1000 * attempt); });
-          }
-        }
-
-        if (success) {
-          c.img = job.folderUrl;
-          await deleteOfflineJob(job.id);
-          var rem = await getAllOfflineJobs();
-          m(rem.length > 0 ? String(rem.length) : "✓ Xong");
-        }
-      }
-    }
-
-    var workers = [];
-    for (var w = 0; w < Math.min(CONCURRENCY, queue.length); w++) {
-      workers.push(worker());
-    }
-    await Promise.all(workers);
-
-    var finalRem = await getAllOfflineJobs();
-    if (finalRem.length === 0) {
-      m("✓ Đã lưu xong");
-      setTimeout(function() { m(""); }, 1200);
-      setTimeout(function() { m(""); }, 1200);
-    } else {
-      m("📴 Còn lại: " + finalRem.length);
-    }
-  } catch (err) {
-    var remErr = await getAllOfflineJobs();
-    if (remErr.length > 0) m("📴 Chờ mạng: " + remErr.length);
   } finally {
     isUploading = false;
   }
