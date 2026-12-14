@@ -862,7 +862,7 @@ async function syncOfflineQueue() {
     var hasOrig = queue.some(function(j) { return j.qualityMode === "original"; });
     var CONCURRENCY = hasOrig ? 3 : 6;
 
-    m("⚡ Đang tải: 0/" + total + " (" + Math.min(CONCURRENCY, total) + " luồng)");
+    m("Đang tải: 0/" + total + " (" + Math.min(CONCURRENCY, total) + ")");
 
     async function worker() {
       while (cursor < queue.length) {
@@ -878,7 +878,7 @@ async function syncOfflineQueue() {
 
           var rem = total - doneCount;
           if (rem > 0) {
-            m("⚡ Đang tải: " + doneCount + "/" + total + " (còn " + rem + ")");
+            m("Đang tải: " + doneCount + "/" + total + " (" + rem + ")");
           } else {
             m("✓ Đã lưu xong " + total + "/" + total + "!");
           }
