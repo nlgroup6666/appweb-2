@@ -741,31 +741,6 @@ function fetchWithTimeout(url, options, ms) {
   return fetch(url, opts).finally(function() { clearTimeout(id); });
 }
 
-async function verifyBatchOnDrive(folderId, fileNames, retries) {
-  var queryNames = fileNames.join(",");
-  for (var i = 0; i < retries; i++) {
-    try {
-      var url = API + "?action=checkFiles&folderId=" + encodeURIComponent(folderId) + "&fileNames=" + encodeURIComponent(queryNames) + "&t=" + Date.now();
-      var r = await fetchWithTimeout(url, {}, 8000);
-      var res = await r.json();
-      if (res && res.success && Array.isArray(res.found)) {
-        return res.found;
-      }
-    } catch (e) {}
-    if (i < retries - 1) await new Promise(function(resolve) { setTimeout(resolve, 600); });
-  }
-  return [];
-}
-
-
-
-    var queue = await getAllOfflineJobs();
-    if (queue.length === 0) {
-      m("0");
-      setTimeout(function() { m(""); }, 800);
-      return;
-    }
-
 // 1. Hàm đẩy độc lập 1 ảnh lên Drive (có Timeout + Tự thử lại 3 lần)
 async function uploadSingleJobWithRetry(job, maxRetries) {
   var isOrig = job.qualityMode === "original";
@@ -855,6 +830,9 @@ async function syncOfflineQueue() {
     isUploading = false;
   }
 }
+
+function detectUltraWideLens() {
+
 
 function detectUltraWideLens() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
