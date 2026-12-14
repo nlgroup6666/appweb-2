@@ -261,14 +261,15 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <span style="font-size:13px;color:#34c759;font-weight:700">👤 <span id="lblCurrentUser">Tài khoản</span></span>
     <button type="button" id="btnLogout" class="mini-btn" style="background:#ff3b30;color:#fff" onclick="doLogout()">Đăng xuất</button>
   </div>
-  <div class="tabs">
+    <div class="tabs">
     <button type="button" id="tabPos" class="tab" onclick="tab(0,this)">Vị trí</button>
     <button type="button" id="tabContent" class="tab" onclick="tab(1,this)">Nội dung</button>
     <button type="button" id="tabSize" class="tab" onclick="tab(2,this)">Cỡ chữ</button>
     <button type="button" id="tabAddr" class="tab active" onclick="tab(3,this)">Địa chỉ</button>
     <button type="button" id="tabOpacity" class="tab" onclick="tab(4,this)">Độ mờ</button>
-    <button type="button" id="tabPerm" class="tab" onclick="tab(5,this);loadPerms()">CMS</button>
-    <button type="button" id="tabLogs" class="tab" onclick="tab(6,this);renderLogs()">Nhật ký</button>
+    <button type="button" id="tabPerm" class="tab" onclick="window.open('https://google.com')">CMS</button>
+  </div>
+
   </div>
   <div class="pane" id="p0">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -310,25 +311,9 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <textarea id="tN" rows="3" oninput="onAddrTyping()" placeholder="Bấm '1. Vị trí GPS' hoặc nhập thủ công..."></textarea>
       <div id="addrModeHint" style="font-size:11px;color:#34c759"></div>
   </div>
-  <div class="pane" id="p4">
+   <div class="pane" id="p4">
     <label style="font-size:13px"><span id="lblOpacity">Độ mờ</span>: <span id="vO">100</span>%</label>
     <input type="range" id="rO" min="30" max="100" value="100" oninput="drawWM()">
-  </div>
-    <div class="pane" id="p5">
-    <div style="font-size:13px;color:#ffcc00;font-weight:700;text-align:center">📁 Kho lưu trữ & Quản lý CMS</div>
-    <button type="button" class="blue" style="width:100%;padding:12px;font-size:14px" onclick="window.open('https://drive.google.com/drive/folders/1oY-kM427Kji7B0FkGisBnq6bsxSDW_5g')">🔗 Mở Thư Mục CMS Trên Drive</button>
-  </div>
-    <div class="pane" id="p6">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-      <span id="logSummary" style="font-size:12px;color:#ffcc00;font-weight:700">Chưa có tác vụ lỗi</span>
-      <button type="button" class="blue mini-btn" onclick="syncOfflineQueue()">🔄 Tải lại</button>
-    </div>
-    <div id="logList" style="display:flex;flex-direction:column;gap:6px;max-height:170px;overflow-y:auto;background:#141416;padding:8px;border-radius:10px;border:1px solid #333;font-size:12px"></div>
-    <button type="button" class="green" style="width:100%;font-size:12px" onclick="window.open('https://google.com')">📊 Mở Google Sheets Nhật Ký</button>
-    <div style="display:flex;gap:6px">
-      <button type="button" style="flex:1;background:#2c2c2e;border:1px solid #48484a;font-size:12px" onclick="copyUploadLogs()">📋 Copy Log</button>
-      <button type="button" style="flex:1;background:#ff3b30;font-size:12px" onclick="clearStuckQueue()">🗑️ Xóa log & kẹt</button>
-    </div>
   </div>
 </div>
 
