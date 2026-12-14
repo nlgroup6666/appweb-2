@@ -1250,22 +1250,93 @@ function lDrv() {
   window.open("https://google.com", "_blank");
 }
 
-function runCmsAction(cmd) {
-  m("Đang gửi lệnh tới Google Sheets...");
-  fetch(API + "?action=" + cmd)
+var cmsTasksData = [];
+
+function runCmsReport() {
+  m("Đang quét Drive & xuất báo cáo...");
+  fetch(API + "?action=runReport")
     .then(function(r) { return r.json(); })
     .then(function(res) {
       m("");
-      if (res && res.success) {
-        alert("✓ " + (res.message || "Đã thực hiện thành công!"));
-      } else {
-        alert("⚠ " + ((res && res.error) || "Chưa kết nối được hàm trên Apps Script!"));
+      if (res && res.success) alert(res.message);
+      else alert("⚠ " + ((res && res.error) || "Lỗi chạy báo cáo!"));
+    })
+    .catch(function(err) { m(""); alert(t("errConnect") + ": " + err.message); });
+}
+
+function loadCmsTaskList() {
+  var box = document.getElementById("cmsDialogBox");
+  var listEl = document.getElementById("cmsTaskList");
+  if (!box || !listEl) return;
+  box.style.display = "flex";
+  listEl.innerHTML = '<div style="font-size:12px;color:#aaa;text-align:center;padding:10px">Đang tải danh sách khách hàng...</div>';
+
+  fetch(API + "?action=getReportTasks")
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+      if (!res || !res.success) {
+        listEl.innerHTML = '<div style="font-size:12px;color:#ff3b30;padding:8px">' + ((res && res.error) || "Lỗi tải danh sách") + '</div>';
+        return;
       }
+      cmsTasksData = res.tasks || [];
+      renderCmsTasks();
     })
     .catch(function(err) {
-      m("");
-      alert(t("errConnect") + ": " + err.message);
+      listEl.innerHTML = '<div style="font-size:12px;color:#ff3b30;padding:8px">' + t("errConnect") + ': ' + err.message + '</div>';
     });
+}
+
+function renderCmsTasks() {
+  var listEl = document.getElementById("cmsTaskList");
+  var qEl = document.getElementById("inpCmsSearch");
+  var q = qEl ? qEl.value.trim().toLowerCase() : "";
+  listEl.innerHTML = "";
+  cmsTasksData.forEach(function(item, idx) {
+    if (q && item.tenKH.toLowerCase().indexOf(q) === -1 && item.stt.toLowerCase().indexOf(q) === -1) return;
+    var lbl = document.createElement("label");
+    lbl.style.cssText = "display:flex;align-items:center;gap:8px;background:#2c2c2e;padding:7px 8px;border-radius:8px;font-size:12px;cursor:pointer";
+    var cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = item.checked;
+    cb.onchange = function() { cmsTasksData[idx].checked = cb.checked; };
+    var txt = document.createElement("span");
+    txt.style.cssText = "flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+    txt.innerText = (item.stt ? item.stt + ". " : "") + item.tenKH;
+    lbl.appendChild(cb);
+    lbl.appendChild(txt);
+    listEl.appendChild(lbl);
+  });
+}
+
+function filterCmsTasks() { renderCmsTasks(); }
+
+function setCmsAll(state) {
+  var qEl = document.getElementById("inpCmsSearch");
+  var q = qEl ? qEl.value.trim().toLowerCase() : "";
+  cmsTasksData.forEach(function(item) {
+    if (!q || item.tenKH.toLowerCase().indexOf(q) > -1) item.checked = state;
+  });
+  renderCmsTasks();
+}
+
+function submitCmsTasks(runReport) {
+  var states = cmsTasksData.map(function(t) { return { rowNum: t.rowNum, checked: t.checked }; });
+  var selected = cmsTasksData.filter(function(t) { return t.checked; });
+  if (runReport && selected.length === 0) return alert("Vui lòng tích chọn ít nhất 1 khách hàng!");
+
+  m(runReport ? "Đang đồng bộ & quét Drive (" + selected.length + " mục)..." : "Đang lưu tích chọn...");
+  fetch(API, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "syncReportSelection", states: states, selectedTasks: selected, runReport: runReport })
+  })
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+      m("");
+      if (res && res.success) alert(res.message);
+      else alert("⚠ " + ((res && res.error) || "Lỗi xử lý!"));
+    })
+    .catch(function(err) { m(""); alert(t("errConnect") + ": " + err.message); });
 }
 
 function oImg() { if (c.img) window.open(c.img, "_blank"); }
@@ -1289,7 +1360,7 @@ function reverseGeocodeVN(lat, lon, silent) {
     if (isManualMode) return;
     var sel = document.getElementById("nearbyList");
     if (res && res.success && res.addresses && res.addresses.length > 0) {
-      document.getElementById("tN").value = formatVNAddress(res.addresses.at(0));
+      document.getElementById("tN").value = formatVNAddress(res.addresses[0]);
       drawWM();
       sel.style.display = "block";
       sel.innerHTML = "";
