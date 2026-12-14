@@ -924,12 +924,11 @@ async function syncOfflineQueue() {
           c.img = job.folderUrl;
           await deleteOfflineJob(job.id);
           doneCount++;
-         var rem = total - doneCount;
-          if (rem > 0) {
-            m(total + " / " + rem);
-          } else {
-            m("✓ Đã lưu " + total + "/" + total + "!");
-          }
+         if (doneCount < total) {
+          m(doneCount + " / " + total);
+        } else {
+        m("✓ Đã lưu xong " + total + "/" + total + "!");
+        }
 
         } catch (err) {
           var errMsg = (!navigator.onLine)
