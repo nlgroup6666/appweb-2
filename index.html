@@ -842,7 +842,7 @@ function getUploadLogs() {
   }
 }
 
-function addUploadLog(fileName, folderName, reason, statusText) {
+function addUploadLog(fileName, folderName, reason, statusText, inputCount) {
   try {
     var logs = getUploadLogs();
     var d = new Date(), p = function(n) { return n < 10 ? "0" + n : n; };
@@ -858,6 +858,7 @@ function addUploadLog(fileName, folderName, reason, statusText) {
       action: "writeLog",
       time: timeStr,
       folder: folderName || c.nm || "Chưa rõ thư mục",
+      inputCount: inputCount || "",
       status: fullStatus,
       user: curUser || "Link chụp trực tiếp",
       file: fileName || "",
@@ -919,7 +920,7 @@ async function renderLogs() {
     item.style.cssText = isOk
       ? "background:#172b1e;padding:6px 8px;border-radius:8px;border-left:3px solid #34c759;color:#a8f5be;white-space:pre-wrap"
       : "background:#251a1a;padding:6px 8px;border-radius:8px;border-left:3px solid #ff3b30;color:#ffb3b0;white-space:pre-wrap";
-    item.innerText = (isOk ? "✅ [" : "❌ [") + lg.time + "] " + lg.folder + "\n   ➔ " + lg.status + " (" + lg.user + ")";
+    item.innerText = (isOk ? "✅ [" : "❌ [") + lg.time + "] " + lg.folder + (lg.inputCount ? (" (SL: " + lg.inputCount + ")") : "") + "\n   ➔ " + lg.status + " (" + lg.user + ")";
     listEl.appendChild(item);
   });
 }
@@ -928,7 +929,7 @@ function copyUploadLogs() {
   var logs = getUploadLogs();
   if (!logs.length) return alert("Chưa có dòng log nào để copy!");
   var text = logs.map(function(l) {
-    return "[" + l.time + "] " + l.folder + " | " + l.status + " | " + l.user;
+    return "[" + l.time + "] " + l.folder + " | SL: " + (l.inputCount || 0) + " | " + l.status + " | " + l.user;
   }).join("\n");
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(function() { alert("✓ Đã copy toàn bộ nhật ký!"); });
@@ -991,7 +992,7 @@ async function syncOfflineQueue() {
   if (!queue || queue.length === 0) return;
 
   if (!navigator.onLine) {
-    addUploadLog(queue.length + " ảnh", c.nm, "Thiết bị đang ngoại tuyến", "Chưa hoàn thành");
+    addUploadLog(queue.length + " ảnh", c.nm, "Thiết bị đang ngoại tuyến", "Chưa hoàn thành", queue.length);
     m("📴 Mất mạng: " + queue.length + " ảnh (Chạm xem Log)");
     return;
   }
@@ -1031,7 +1032,7 @@ async function syncOfflineQueue() {
             ? "Mất kết nối mạng"
             : (err && err.name === "AbortError" ? "Quá thời gian chờ (Timeout)" : (err.message || "Lỗi mạng/Server"));
           job.lastError = errMsg;
-          addUploadLog(job.payload.fileName, job.folderName, errMsg, "Chưa hoàn thành");
+          addUploadLog(job.payload.fileName, job.folderName, errMsg, "Chưa hoàn thành", total);
         }
       }
     }
@@ -1044,11 +1045,11 @@ async function syncOfflineQueue() {
 
     var remaining = await getAllOfflineJobs();
     if (remaining.length === 0) {
-      addUploadLog(total + " ảnh", batchFolderName, "", "Hoàn thành");
+      addUploadLog(total + " ảnh", batchFolderName, "", "Hoàn thành", total);
       m("✓ Đã lưu xong 100%!");
       setTimeout(function() { m(""); }, 1500);
     } else if (!navigator.onLine) {
-      addUploadLog("Còn lại " + remaining.length + " ảnh", batchFolderName, "Tạm dừng do mất mạng", "Chưa hoàn thành");
+      addUploadLog("Còn lại " + remaining.length + " ảnh", batchFolderName, "Tạm dừng do mất mạng", "Chưa hoàn thành", total);
       m("📴 Mất mạng: còn " + remaining.length + " ảnh (Chạm xem Log)");
     } else {
       m("⚠ Chưa hoàn thành " + remaining.length + " ảnh (Chạm xem Log)");
@@ -1057,6 +1058,7 @@ async function syncOfflineQueue() {
     isUploading = false;
   }
 }
+
 
 function detectUltraWideLens() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
