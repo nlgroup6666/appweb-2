@@ -255,7 +255,6 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
 <div id="pan" class="panel">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px">
     <span id="lblSettingsTitle" style="font-weight:700;font-size:15px;flex:1">Cài đặt & Phân quyền</span>
-    <button type="button" id="btnCamLink" class="mini-btn" style="background:#2c2c2e;color:#32ade6;border:1px solid #32ade6" onclick="lCam()">📷 Link Chụp</button>
     <button type="button" id="btnSettingsDone" class="blue mini-btn" onclick="tPan()">Xong</button>
   </div>
   <div id="userAccountBar" style="display:flex;justify-content:space-between;align-items:center;background:#2c2c2e;padding:8px 12px;border-radius:10px;margin-bottom:10px;border:1px solid rgba(255,255,255,.1)">
@@ -310,7 +309,7 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
       <option value="">-- Chọn tên tòa nhà hoặc địa chỉ lân cận --</option>
     </select>
     <textarea id="tN" rows="3" oninput="onAddrTyping()" placeholder="Bấm '1. Vị trí GPS' hoặc nhập thủ công..."></textarea>
-    <div id="addrModeHint" style="font-size:11px;color:#34c759"></div>
+      <div id="addrModeHint" style="font-size:11px;color:#34c759"></div>
   </div>
   <div class="pane" id="p4">
     <label style="font-size:13px"><span id="lblOpacity">Độ mờ</span>: <span id="vO">100</span>%</label>
@@ -328,7 +327,7 @@ textarea{width:100%;background:#2c2c2e;border:1px solid #555;color:#fff;padding:
     <button type="button" id="btnGrantPerm" class="green" onclick="addPermEmail()">+ Cấp quyền Email này</button>
     <div id="permList" style="display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto;margin-top:4px"></div>
   </div>
- <button type="button" class="green" style="width:100%;font-size:12px" onclick="window.open('https://docs.google.com/spreadsheets/d/1wCRwdFHlhcyi5uauVIluATC_lXVl2m8kfNW1vfEgE4Y/edit?gid=852043186#gid=852043186')">📊 Mở Google Sheets Nhật Ký</button>
+  <div class="pane" id="p6">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
       <span id="logSummary" style="font-size:12px;color:#ffcc00;font-weight:700">Chưa có tác vụ lỗi</span>
       <button type="button" class="blue mini-btn" onclick="syncOfflineQueue()">🔄 Tải lại</button>
