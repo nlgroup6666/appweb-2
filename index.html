@@ -605,32 +605,30 @@ function renderLv3Options(list) {
 }
 
 function filterLv3() {
-  var q = document.getElementById("txtFilter").value.trim().toLowerCase(), s3 = document.getElementById("selLv3");
-  if (!q) { renderLv3Options(c.lv3List); s3.size = 1; return; }
+  var q = document.getElementById("txtFilter").value.trim().toLowerCase();
+  var s3 = document.getElementById("selLv3");
+  if (!q) {
+    renderLv3Options(c.lv3List);
+    s3.size = 1;
+    return;
+  }
+
   var isNum = /^\d+$/.test(q);
   var targetNum = isNum ? String(parseInt(q, 10)) : "";
+  var numRegex = isNum ? new RegExp("(?:^|\\D)0*" + targetNum + "(?:\\D|$)") : null;
 
-  var filtered = c.lv3List.filter(function(f) {
-    var name = f.name.trim().toLowerCase();
+  var filtered = (c.lv3List || []).filter(function(f) {
+    var name = (f.name || "").trim().toLowerCase();
     if (isNum) {
-      var mStart = name.match(/^0*(\d+)(?:[\.\s\-_:]|$)/);
-      if (mStart && mStart.item(1) === targetNum) return true;
-      var mWord = name.match(/(?:điểm|diem|số|so|vt)\s*0*(\d+)(?:[\.\s\-_:]|$)/);
-      return mWord && mWord.item(1) === targetNum;
+      return numRegex.test(name);
     }
     return name.indexOf(q) > -1;
   });
 
   renderLv3Options(filtered);
-  if (filtered.length === 1) {
-    s3.size = 1;
-    s3.selectedIndex = 1;
-    pickLv3();
-  } else if (filtered.length > 1) {
-    s3.selectedIndex = 1;
-    s3.size = Math.min(filtered.length + 1, 6);
-  } else {
-    s3.size = 1;
+  s3.size = 1;
+  if (filtered.length > 0) {
+    s3.selectedIndex = 1; // Hiển thị sẵn điểm đầu tiên khớp số để bạn bấm chọn ngay
   }
 }
 
