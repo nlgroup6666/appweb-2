@@ -434,14 +434,21 @@ textarea{width:100%;background:rgba(10,22,38,.9);border:1px solid rgba(125,211,2
       <div class="shutter-in">📷</div>
     </button>
 
-    <!-- 4. Nút Chụp Liên Tục (Tia sét) -->
+       <!-- 4. Nút Chụp Liên Tục (Tia sét màu cam đỏ tươi iPhone 17) -->
     <button type="button" class="tool-btn" onclick="openBurstCam()" aria-label="Chụp liên tục">
       <svg width="34" height="34" viewBox="8 4 44 52" style="display:block">
-        <defs><linearGradient id="boltFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff566"/><stop offset="50%" stop-color="#ffaa00"/><stop offset="100%" stop-color="#e66c00"/></linearGradient></defs>
-        <polygon points="39,5 14,33 28,34 21,55 46,27 32,26" fill="url(#boltFill)" stroke="#2c0b3f" stroke-width="2.6" stroke-linejoin="round"/>
-        <polyline points="35,12 20,31 27.5,31.5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/>
+        <defs>
+          <linearGradient id="boltFill" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FF8C42"/>
+            <stop offset="45%" stop-color="#FF4D00"/>
+            <stop offset="100%" stop-color="#D91E00"/>
+          </linearGradient>
+        </defs>
+        <polygon points="39,5 14,33 28,34 21,55 46,27 32,26" fill="url(#boltFill)" stroke="#240500" stroke-width="2.4" stroke-linejoin="round"/>
+        <polyline points="35,12 20,31 27.5,31.5" fill="none" stroke="#FFD6BA" stroke-width="1.8" stroke-linecap="round" opacity="0.95"/>
       </svg>
     </button>
+
 
     <!-- 5. Nút Cài Đặt & CMS (Bánh răng) -->
     <button type="button" class="tool-btn" onclick="tPan()" aria-label="Cài đặt">
