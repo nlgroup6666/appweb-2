@@ -450,19 +450,41 @@ textarea{width:100%;background:rgba(10,22,38,.9);border:1px solid rgba(125,211,2
     </button>
 
 
-
-    <!-- 5. Nút Cài Đặt & CMS (Bánh răng) -->
+    <!-- 5. Nút Cài Đặt & CMS (Bánh răng 8 răng lõi xanh dương chuẩn mẫu) -->
     <button type="button" class="tool-btn" onclick="tPan()" aria-label="Cài đặt">
       <svg width="34" height="34" viewBox="0 0 100 100" style="display:block">
-        <defs><linearGradient id="gearOuter" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8f9fa"/><stop offset="50%" stop-color="#cfd5dc"/><stop offset="100%" stop-color="#86909a"/></linearGradient><linearGradient id="gearRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#495057"/><stop offset="100%" stop-color="#adb5bd"/></linearGradient></defs>
-        <circle cx="50" cy="50" r="41" fill="none" stroke="#343a40" stroke-width="11" stroke-dasharray="9.5 6.6"/>
-        <circle cx="50" cy="50" r="41" fill="none" stroke="url(#gearOuter)" stroke-width="8.5" stroke-dasharray="8.5 7.6"/>
-        <circle cx="50" cy="50" r="35.5" fill="url(#gearOuter)" stroke="#343a40" stroke-width="2.5"/>
-        <circle cx="50" cy="50" r="24.5" fill="#ffffff" stroke="url(#gearRim)" stroke-width="3.5"/>
-        <circle cx="50" cy="50" r="12.5" fill="url(#gearOuter)" stroke="#343a40" stroke-width="2.5"/>
-        <circle cx="50" cy="50" r="6.5" fill="#212529" stroke="url(#gearRim)" stroke-width="2"/>
+        <defs>
+          <linearGradient id="gearGray" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#A6B0BD"/>
+            <stop offset="100%" stop-color="#76808F"/>
+          </linearGradient>
+          <linearGradient id="coreBlue" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0A74DA"/>
+            <stop offset="100%" stop-color="#054C96"/>
+          </linearGradient>
+          <linearGradient id="whiteRing" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#CBD5E1"/>
+            <stop offset="100%" stop-color="#FFFFFF"/>
+          </linearGradient>
+        </defs>
+        <!-- Thân bánh răng 8 răng bo vát mềm -->
+        <g fill="url(#gearGray)">
+          <path d="M43 8 H57 L59 19 H41 Z" rx="3"/>
+          <path d="M43 8 H57 L59 19 H41 Z" transform="rotate(45 50 50)"/>
+          <path d="M43 8 H57 L59 19 H41 Z" transform="rotate(90 50 50)"/>
+          <path d="M43 8 H57 L59 19 H41 Z" transform="rotate(135 50 50)"/>
+          <path d="M43 8 H57 L59 19 H41 Z" transform="rotate(180 50 50)"/>
+          <path d="M43 8 H57 L59 19 H41 Z" transform="rotate(225 50 50)"/>
+          <path d="M43 8 H57 L59 19 H41 Z" transform="rotate(270 50 50)"/>
+          <path d="M43 8 H57 L59 19 H41 Z" transform="rotate(315 50 50)"/>
+          <circle cx="50" cy="50" r="34"/>
+        </g>
+        <!-- Vòng viền trắng sáng & lõi tròn xanh dương -->
+        <circle cx="50" cy="50" r="22" fill="url(#whiteRing)"/>
+        <circle cx="50" cy="50" r="14.5" fill="url(#coreBlue)"/>
       </svg>
     </button>
+
   </div>
 </div>
 
