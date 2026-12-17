@@ -345,16 +345,18 @@ textarea{width:100%;background:rgba(10,22,38,.9);border:1px solid rgba(125,211,2
 
 <div class="top-hud">
   <div class="pill-bar">
-    <div class="top-logo">
-      <svg width="26" height="26" viewBox="0 0 24 24" style="display:block">
-        <rect x="9.8" y="0.6" width="4.4" height="8.6" rx="2.2" fill="#FF9500" opacity=".95"/>
-        <rect x="9.8" y="0.6" width="4.4" height="8.6" rx="2.2" fill="#FFCC00" opacity=".95" transform="rotate(45 12 12)"/>
-        <rect x="9.8" y="0.6" width="4.4" height="8.6" rx="2.2" fill="#8CE000" opacity=".95" transform="rotate(90 12 12)"/>
-        <rect x="9.8" y="0.6" width="4.4" height="8.6" rx="2.2" fill="#34C759" opacity=".95" transform="rotate(135 12 12)"/>
-        <rect x="9.8" y="0.6" width="4.4" height="8.6" rx="2.2" fill="#007AFF" opacity=".95" transform="rotate(180 12 12)"/>
-        <rect x="9.8" y="0.6" width="4.4" height="8.6" rx="2.2" fill="#AF52DE" opacity=".95" transform="rotate(225 12 12)"/>
-        <rect x="9.8" y="0.6" width="4.4" height="8.6" rx="2.2" fill="#FF2D55" opacity=".95" transform="rotate(270 12 12)"/>
-        <rect x="9.8" y="0.6" width="4.4" height="8.6" rx="2.2" fill="#FF3B30" opacity=".95" transform="rotate(315 12 12)"/>
+    <div class="top-logo" onclick="toggleDrawer()" style="cursor:pointer">
+      <svg width="26" height="24" viewBox="0 0 28 24" style="display:block">
+        <defs>
+          <linearGradient id="fldBody" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FFE047"/>
+            <stop offset="100%" stop-color="#F59E0B"/>
+          </linearGradient>
+        </defs>
+        <path d="M2 4.5C2 3.12 3.12 2 4.5 2H10.2C10.95 2 11.65 2.35 12.1 2.95L13.5 4.8H2V4.5Z" fill="#D97706"/>
+        <rect x="2" y="4.5" width="24" height="17.5" rx="2.5" fill="url(#fldBody)"/>
+        <path d="M7.5 16.5C7.5 15.67 8.17 15 9 15H19C19.83 15 20.5 15.67 20.5 16.5V22H7.5V16.5Z" fill="#0284C7"/>
+        <rect x="10.5" y="18" width="7" height="1.5" rx="0.75" fill="#0C4A6E"/>
       </svg>
     </div>
     <div class="folder-pill" onclick="toggleDrawer()"><span id="lbl">Chọn Folder ▾</span></div>
@@ -377,6 +379,7 @@ textarea{width:100%;background:rgba(10,22,38,.9);border:1px solid rgba(125,211,2
     </div>
   </div>
 </div>
+
 
 <div id="reviewBar" class="review-bar">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
