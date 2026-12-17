@@ -280,6 +280,24 @@ button:active{opacity:.75}
 .pane.active{display:flex}
 .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(125,211,252,.2);font-size:14px}
 textarea{width:100%;background:rgba(10,22,38,.9);border:1px solid rgba(125,211,252,.35);color:#fff;padding:10px;border-radius:10px;font-size:14px}
+  /* Mặc định (Màn hình dọc): 4 icon to rõ 34px */
+.tool-btn svg {
+  width: 34px !important;
+  height: 34px !important;
+}
+.tool-btn[onclick="openBurstCam()"] svg {
+  transform: scale(1.16);
+}
+
+/* Khi xoay ngang: 4 icon thu gọn về 30px cho cân đối */
+@media (orientation: landscape) {
+  .tool-btn svg {
+    width: 30px !important;
+    height: 30px !important;
+  }
+}
+</style>
+
 </style>
 </head>
 <body>
