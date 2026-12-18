@@ -849,33 +849,26 @@ function loadLv1(autoSelectId) {
 }
 
 function submitNewCustomerLink() {
-  var stt = document.getElementById("inpAddStt").value.trim();
-  var tenKH = document.getElementById("inpAddTenKH").value.trim();
-  var folderUrl = document.getElementById("inpAddFolderUrl").value.trim();
+  var inpUrl = document.getElementById("inpAddFolderUrl");
   var btn = document.getElementById("btnAddFolderLink");
+  var folderUrl = inpUrl ? inpUrl.value.trim() : "";
 
-  if (!tenKH || !folderUrl) {
-    return alert("Vui lòng nhập Tên KH và dán Link Folder Drive!");
+  if (!folderUrl) {
+    return alert("Vui lòng dán Link Folder Google Drive!");
   }
 
-  btn.disabled = true;
-  m("Đang lưu link vào sheet add_links...");
+  if (btn) btn.disabled = true;
+  m("Đang đọc tên folder & lưu vào sheet...");
 
-  var url = API + "?action=addCustomerLink"
-    + "&stt=" + encodeURIComponent(stt)
-    + "&tenKH=" + encodeURIComponent(tenKH)
-    + "&folderUrl=" + encodeURIComponent(folderUrl);
+  var url = API + "?action=addCustomerLink&folderUrl=" + encodeURIComponent(folderUrl);
 
   fetch(url)
     .then(function(r) { return r.json(); })
     .then(function(res) {
       m("");
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
       if (res && res.success) {
-        document.getElementById("inpAddStt").value = "";
-        document.getElementById("inpAddTenKH").value = "";
-        document.getElementById("inpAddFolderUrl").value = "";
-
+        if (inpUrl) inpUrl.value = "";
         document.getElementById("pan").classList.remove("open");
         toggleDrawer(true);
         loadLv1(res.customer.folderId);
@@ -885,7 +878,7 @@ function submitNewCustomerLink() {
     })
     .catch(function(err) {
       m("");
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
       alert(t("errConnect") + ": " + err.message);
     });
 }
