@@ -567,10 +567,24 @@ textarea{width:100%;background:rgba(10,22,38,.9);border:1px solid rgba(125,211,2
     <label style="font-size:13px"><span id="lblOpacity">Độ mờ</span>: <span id="vO">100</span>%</label>
     <input type="range" id="rO" min="30" max="100" value="100" oninput="drawWM()">
   </div>
-  <div class="pane" id="p5">
-    <div id="lblCmsTitle" style="font-size:13px;color:#ffcc00;font-weight:700;text-align:center">Báo Cáo Drive</div>
+    <div class="pane" id="p5">
+    <!-- PHẦN 1: THÊM LINK KHÁCH HÀNG VÀO TAB add_links -->
+    <div style="background:rgba(10,22,38,.9);padding:10px;border-radius:12px;border:1px solid rgba(125,211,252,.3);display:flex;flex-direction:column;gap:6px">
+      <div style="font-size:12px;color:#38bdf8;font-weight:700">+ Thêm Link Folder Khách Hàng</div>
+      <div style="display:flex;gap:6px">
+        <input type="text" id="inpAddStt" placeholder="STT (169)" style="max-width:85px;padding:8px;font-size:13px">
+        <input type="text" id="inpAddTenKH" placeholder="Tên KH (VD: CELLPHONES)" style="padding:8px;font-size:13px">
+      </div>
+      <div style="display:flex;gap:6px">
+        <input type="text" id="inpAddFolderUrl" placeholder="Dán link folder Google Drive..." style="padding:8px;font-size:13px">
+        <button type="button" id="btnAddFolderLink" class="blue mini-btn" style="padding:8px 14px" onclick="submitNewCustomerLink()">+ Thêm</button>
+      </div>
+    </div>
+
+    <!-- PHẦN 2: BÁO CÁO DRIVE HIỆN CÓ CỦA BẠN -->
+    <div id="lblCmsTitle" style="font-size:13px;color:#ffcc00;font-weight:700;text-align:center;margin-top:4px">Báo Cáo Drive</div>
     <div style="display:flex;gap:6px">
-      <button type="button" id="btnOpenSheets" class="blue" style="flex:1;padding:10px 4px;font-size:12px;white-space:nowrap" onclick="window.open('https://docs.google.com/spreadsheets/d/1wCRwdFHlhcyi5uauVIluATC_lXVl2m8kfNW1vfEgE4Y/edit?gid=70793422#gid=70793422')">Mở sheet</button>
+      <button type="button" id="btnOpenSheets" class="blue" style="flex:1;padding:10px 4px;font-size:12px;white-space:nowrap" onclick="window.open('https://google.com')">Mở sheet</button>
       <button type="button" id="btnRunReport" class="green" style="flex:1;padding:10px 4px;font-size:12px;white-space:nowrap" onclick="runCmsReport()">1. Báo Cáo</button>
       <button type="button" id="btnToggleSelect" class="orange" style="flex:1.15;padding:10px 4px;font-size:12px;white-space:nowrap" onclick="loadCmsTaskList()">2. Chọn / Bỏ Chọn</button>
     </div>
@@ -794,7 +808,7 @@ function drawWM() {
 
 function setF(id, nm, u) { c.id = id; c.nm = nm; c.url = u; var l = document.getElementById("lbl"); l.style.color = "#34c759"; l.innerText = "📁 " + nm + " ▾"; }
 
-function loadLv1() {
+function loadLv1(autoSelectId) {
   var s = document.getElementById("selLv1");
   s.innerHTML = "";
   var defOpt = document.createElement("option");
@@ -802,16 +816,87 @@ function loadLv1() {
   defOpt.text = t("selClient");
   s.appendChild(defOpt);
 
-  fetch(API + "?action=listFolders").then(function(r) { return r.json(); }).then(function(ar) {
-    (ar || new Array()).forEach(function(f) {
-      var o = document.createElement("option");
-      o.value = f.id;
-      o.text = f.name;
-      o.setAttribute("data-u", f.url);
-      s.appendChild(o);
+  Promise.all([
+    fetch(API + "?action=listFolders").then(function(r) { return r.json(); }).catch(function() { return new Array(); }),
+    fetch(API + "?action=getAddLinksCustomers").then(function(r) { return r.json(); }).catch(function() { return { success: false }; })
+  ]).then(function(results) {
+    var driveFolders = Array.isArray(results[0]) ? results[0] : new Array();
+    var sheetRes = results[1];
+    var addedIds = new Set();
+
+    if (sheetRes && sheetRes.success && Array.isArray(sheetRes.customers)) {
+      sheetRes.customers.forEach(function(item) {
+        if (!addedIds.has(item.folderId)) {
+          addedIds.add(item.folderId);
+          var o = document.createElement("option");
+          o.value = item.folderId;
+          o.text = item.displayName;
+          o.setAttribute("data-u", item.url);
+          s.appendChild(o);
+        }
+      });
+    }
+
+    driveFolders.forEach(function(f) {
+      if (!addedIds.has(f.id)) {
+        addedIds.add(f.id);
+        var o = document.createElement("option");
+        o.value = f.id;
+        o.text = f.name;
+        o.setAttribute("data-u", f.url);
+        s.appendChild(o);
+      }
     });
-  }).catch(function() {});
+
+    if (autoSelectId) {
+      s.value = autoSelectId;
+      pickLv1();
+    }
+  });
 }
+
+function submitNewCustomerLink() {
+  var stt = document.getElementById("inpAddStt").value.trim();
+  var tenKH = document.getElementById("inpAddTenKH").value.trim();
+  var folderUrl = document.getElementById("inpAddFolderUrl").value.trim();
+  var btn = document.getElementById("btnAddFolderLink");
+
+  if (!tenKH || !folderUrl) {
+    return alert("Vui lòng nhập Tên KH và dán Link Folder Drive!");
+  }
+
+  btn.disabled = true;
+  m("Đang lưu link vào sheet add_links...");
+
+  var url = API + "?action=addCustomerLink"
+    + "&stt=" + encodeURIComponent(stt)
+    + "&tenKH=" + encodeURIComponent(tenKH)
+    + "&folderUrl=" + encodeURIComponent(folderUrl);
+
+  fetch(url)
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+      m("");
+      btn.disabled = false;
+      if (res && res.success) {
+        document.getElementById("inpAddStt").value = "";
+        document.getElementById("inpAddTenKH").value = "";
+        document.getElementById("inpAddFolderUrl").value = "";
+
+        document.getElementById("pan").classList.remove("open");
+        toggleDrawer(true);
+        loadLv1(res.customer.folderId);
+      } else {
+        alert("⚠ " + ((res && res.error) || "Không thể thêm link!"));
+      }
+    })
+    .catch(function(err) {
+      m("");
+      btn.disabled = false;
+      alert(t("errConnect") + ": " + err.message);
+    });
+}
+
 
 function pickLv1() {
   var s = document.getElementById("selLv1"), o = s.options.item(s.selectedIndex), s2 = document.getElementById("selLv2"), r3 = document.getElementById("rowLv3");
